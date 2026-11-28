@@ -216,6 +216,16 @@ const OFFERS_2026 = [
     url: "https://linkshub.agency/uk",
     cta: "Замовити крауд",
   },
+  {
+    id: "agentmention",
+    name: "agentMention",
+    title: "30% знижки на перший рік річних планів agentMention",
+    text: "Відстеження видимості бренду у відповідях ChatGPT, Gemini, Perplexity, Claude та інших AI-асистентів: згадки, конкуренти, джерела і рекомендації. Знижка 30% на перший рік будь-якого річного плану, без промокоду.",
+    dates: "23–30 листопада 2026",
+    promo: null,
+    url: "https://agentmention.ai/pricing?period=yearly",
+    cta: "Обрати план",
+  },
 ];
 
 // Past seasons live on their own archive pages; the offers of each year are
