@@ -7,7 +7,8 @@ import { MaterialEntities } from "@/components/material-entities";
 import { RatingPhoto } from "@/components/rating-photo";
 import { buildOgImage } from "@/lib/og-image";
 import { isoDate } from "@/lib/schema-rdfa";
-import { getCurrentRating } from "@/lib/rating";
+import { archiveBody, getCurrentRating, getPastRatings } from "@/lib/rating";
+import { OpenDetailsOnHash } from "@/components/open-details-on-hash";
 
 const PAGE_URL = "https://seobaza.com.ua/rating";
 const mdxComponents = { img: MdxImg, a: MdxLink, RatingPhoto };
@@ -42,6 +43,7 @@ export function generateMetadata(): Metadata {
 export default function RatingPage() {
   const rating = getCurrentRating();
   if (!rating) notFound();
+  const past = getPastRatings();
   const image = rating.image ? `https://seobaza.com.ua${rating.image}` : "https://seobaza.com.ua/og-image.png";
 
   return (
@@ -90,7 +92,20 @@ export default function RatingPage() {
           className="prose prose-lg dark:prose-invert max-w-none [&_h3]:clear-both [&_h2]:clear-both [&_hr]:clear-both [&_details]:my-8 [&_details]:rounded-xl [&_details]:border [&_details]:border-border [&_details]:px-5 [&_details]:py-3 [&_summary]:cursor-pointer [&_summary]:font-semibold [&_summary]:text-accent"
         >
           <MdxWithLiveBanner source={rating.content} components={mdxComponents} banner={false} />
+
+          {past.length > 0 && (
+            <section aria-labelledby="poperedni-misiatsi">
+              <h2 id="poperedni-misiatsi">Попередні місяці</h2>
+              {past.map((r) => (
+                <details key={r.month} id={r.month}>
+                  <summary>{r.period}</summary>
+                  <MdxWithLiveBanner source={archiveBody(r.content)} components={mdxComponents} banner={false} />
+                </details>
+              ))}
+            </section>
+          )}
         </div>
+        <OpenDetailsOnHash />
 
         <MaterialEntities url="/rating" />
       </article>
