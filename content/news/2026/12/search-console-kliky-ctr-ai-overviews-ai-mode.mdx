@@ -1,0 +1,60 @@
+---
+title: "Google додають у Search Console кліки й CTR з AI Overviews і AI Mode"
+h1: "Google додають у Search Console кліки й CTR з AI Overviews і AI Mode"
+description: "Google додають кліки й CTR у звіт Generative AI, групи AI-запитів із часткою показів і групи ресурсів бренду. Дивись, що зміниться у твоїй консолі."
+author: "Олеся Коробка"
+date: "2026-12-01"
+time: "14:55"
+tags: ["google", "ai-search", "tools"]
+category: "industry-news"
+type: "news"
+status: "published"
+telegramMessageId: ""
+sourceUrl: "/news/2026/12/search-console-kliky-ctr-ai-overviews-ai-mode"
+image: "/images/news/2026/12/search-console-kliky-ctr-ai-overviews-ai-mode-featured.jpg"
+entities: ["google", "google-search-console", "ai-search", "ctr"]
+---
+
+Google з 1 грудня додають у звіт Generative AI в Search Console кліки й середній CTR, тобто частку кліків від показів, з AI Overviews, AI Mode і AI-функцій Discover. Про це Google [оголосили в блозі Search Central](https://developers.google.com/search/blog/2026/12/search-generative-ai-insights). Схоже, кліки рахуватимуть з 1 грудня, без даних за минулі місяці. Search Console показує дані із затримкою, тому в консолі SEO Baza даних за 1 грудня поки немає і перевірити це ще не можна. Сам звіт [з'явився в червні](/news/2026/06/google-search-console-statystyka-v-ai-overviews-ta-ai-mode-1652) і досі показував тільки покази. Ще 29 листопада кліки були [чуткою від Barry Schwartz](/news/2026/11/kliky-generative-ai-search-console), а британський регулятор CMA вимагав від Google дати видавцям ці дані до 3 грудня.
+
+John Mueller з Google привітав усіх у Slack фразою Merry Clickmas.
+
+![Повідомлення John Mueller у Slack з привітанням Merry Clickmas, everyone](/images/news/2026/12/john-mueller-merry-clickmas.jpg)
+
+## Кліки й CTR у звіті Generative AI
+
+На скріні Google над графіком три перемикачі, як в основному звіті Performance: Total clicks, Total impressions і Average CTR. Дані можна розрізати за сторінками, країнами, пристроями й датами. Кліки додали в обидва звіти: для результатів пошуку, куди входять AI Overviews і AI Mode, і для Discover.
+
+![Звіт Generative AI features у Search Console з кліками, показами й CTR на прикладі тестового сайту Google](/images/news/2026/12/gsc-zvit-generative-ai-kliky-ctr.jpg)
+
+У [гайд з оптимізації під AI-функції пошуку](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide#measure-visibility-in-generative-ai-features-with-search-console) Google додали поради, як читати ці дані: як знайти сторінки, що стабільно потрапляють в AI-відповіді, сторінки з високим CTR і частку показів по важливих для бізнесу темах.
+
+## Групи AI-запитів і частка показів
+
+Окремих запитів з AI-відповідей у Search Console не буде. Google пояснюють, що такі запити довші, розмовні й часто унікальні, тому показати їх і зберегти приватність користувачів не можна.
+
+Натомість у звіті [Search Console Insights](https://search.google.com/search-console/performance/insights) розділ Queries leading to your site тепер має дві картки: All search results для всього пошуку і нову Generative AI features. Нова картка об'єднує схожі за змістом запити в групи: топові, ті, що ростуть, і ті, що падають. Для кожної групи видно:
+
+- покази сайту в AI-відповідях по всіх запитах групи
+- частку показів (impression share): у скількох відсотках AI-відповідей по цій групі запитів є хоча б одне посилання на твій сайт
+
+Частку показують одним із п'яти діапазонів: 0–20%, 20–40%, 40–60%, 60–80% або 80–100%. Діапазон є тільки в груп, де понад **100** показів.
+
+![Картка Generative AI features у звіті Search Console Insights з групами запитів, показами й часткою показів](/images/news/2026/12/gsc-insights-hrupy-ai-zapytiv.jpg)
+
+Картку вмикають поступово, спершу для частини сайтів у різних країнах.
+
+## AI-звіти для YouTube, Instagram, TikTok і X
+
+У липні в Search Console [стало можна додавати акаунти соцмереж і відеоплатформ](/news/2026/07/google-search-console-sotsmerezhi-ta-video-platformy-1697). Тепер для них теж є звіти Generative AI з кліками, показами й CTR у пошуку та Discover. Групи AI-запитів з'являться в їхньому звіті Insights, коли оновлення дійде до всіх. Google також оновили [посібник з розбору статистики соцмереж і відео в Search Console](https://developers.google.com/search/docs/monitor-debug/analyze-social-video-content).
+
+## Групи ресурсів одного бренду
+
+Якщо в акаунті Search Console є сайт і акаунти соцмереж одного бренду чи імені, консоль сама об'єднає їх у групу ресурсів (property group). Вона з'явиться вгорі списку ресурсів. Огляд групи показує:
+
+- загальні кліки й покази всіх ресурсів у Google: пошук, Discover і Google News разом
+- кліки й покази в AI-функціях пошуку по всьому бренду, з внеском кожного ресурсу окремо
+
+![Огляд групи ресурсів у Search Console з загальним трафіком бренду і кліками з AI-функцій](/images/news/2026/12/gsc-hrupy-resursiv-brendu.jpg)
+
+Група створюється сама, якщо в акаунті щонайменше два пов'язані підтверджені ресурси і хоча б один із них акаунт соцмережі чи відеоплатформи. Групи теж розкочують поступово, спершу для частини користувачів. Подробиці в [довідці Google про групи ресурсів](https://support.google.com/webmasters/answer/18965102).
