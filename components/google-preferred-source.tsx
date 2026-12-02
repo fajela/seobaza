@@ -1,17 +1,18 @@
 import { externalRel } from "@/lib/own-sites";
 /**
- * Google "Preferred sources" badge.
- * seobaza.com.ua was added to Google's preferred sources; this badge lets
- * readers add SEO Baza as their preferred source in Google Search.
- * Docs: https://developers.google.com/search/docs/appearance/preferred-sources
+ * Google "Add to favorites" button (Favorites replaced Preferred sources in Dec 2026).
+ * seobaza.com.ua is in Google's preferred sources / favorites; this button lets
+ * readers add SEO Baza to their favorites in Google Search.
+ * Docs: https://developers.google.com/search/docs/appearance/favorites
+ * (deeplink option, no JavaScript needed).
  *
- * The badge art is Google's official Ukrainian asset and must not be altered,
- * so we ship it as a plain <img> (no Next.js optimization/recompression) and
- * swap light/dark versions via the `dark` class set by next-themes.
+ * The button art is Google's official asset (favorites-button-assets.zip) and must
+ * not be altered, so we ship it as a plain <img> (no Next.js optimization/recompression)
+ * and swap light/dark versions via the `dark` class set by next-themes.
  */
 export function GooglePreferredSource() {
-  const href = "https://www.google.com/preferences/source?q=seobaza.com.ua";
-  const alt = "Додати SEO Baza як бажане джерело в Google";
+  const href = "https://www.google.com/preferences/favorites?q=seobaza.com.ua";
+  const alt = "Додати SEO Baza в улюблені в Google";
 
   return (
     <a
@@ -23,21 +24,21 @@ export function GooglePreferredSource() {
     >
       {/* Light theme */}
       <img
-        src="/images/google-preferred-source/light.png"
-        srcSet="/images/google-preferred-source/light.png 1x, /images/google-preferred-source/light@2x.png 2x"
+        src="/images/google-favorites/light.png"
+        srcSet="/images/google-favorites/light.png 1x, /images/google-favorites/light@2x.png 2x"
         alt={alt}
-        width={169}
-        height={53}
-        className="block h-auto w-[169px] dark:hidden"
+        width={227}
+        height={55}
+        className="block h-auto w-[180px] dark:hidden"
       />
       {/* Dark theme */}
       <img
-        src="/images/google-preferred-source/dark.png"
-        srcSet="/images/google-preferred-source/dark.png 1x, /images/google-preferred-source/dark@2x.png 2x"
+        src="/images/google-favorites/dark.png"
+        srcSet="/images/google-favorites/dark.png 1x, /images/google-favorites/dark@2x.png 2x"
         alt={alt}
-        width={169}
-        height={53}
-        className="hidden h-auto w-[169px] dark:block"
+        width={227}
+        height={55}
+        className="hidden h-auto w-[180px] dark:block"
       />
     </a>
   );
