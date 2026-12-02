@@ -1,45 +1,42 @@
-import { externalRel } from "@/lib/own-sites";
+import Script from "next/script";
 /**
- * Google "Add to favorites" button (Favorites replaced Preferred sources in Dec 2026).
- * seobaza.com.ua is in Google's preferred sources / favorites; this button lets
- * readers add SEO Baza to their favorites in Google Search.
+ * Google "Add to favorites" button in Ukrainian (Favorites replaced Preferred sources in Dec 2026).
+ * seobaza.com.ua is in Google's favorites; this button lets readers add SEO Baza
+ * to their favorites in Google Search.
  * Docs: https://developers.google.com/search/docs/appearance/favorites
- * (deeplink option, no JavaScript needed).
  *
- * The button art is Google's official asset (favorites-button-assets.zip) and must
- * not be altered, so we ship it as a plain <img> (no Next.js optimization/recompression)
- * and swap light/dark versions via the `dark` class set by next-themes.
+ * Google ships static button images only in English, so we use Google's standard
+ * JavaScript implementation with data-lang="uk" (Olesia's decision 2026-12-02).
+ * Two placeholders: light one hidden in dark mode and vice versa (next-themes `dark` class).
+ * <noscript> falls back to the official English image with the deeplink.
  */
 export function GooglePreferredSource() {
   const href = "https://www.google.com/preferences/favorites?q=seobaza.com.ua";
-  const alt = "Додати SEO Baza в улюблені в Google";
 
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel={externalRel(href)}
-      aria-label={alt}
-      className="inline-block transition-opacity hover:opacity-80"
-    >
-      {/* Light theme */}
-      <img
-        src="/images/google-favorites/light.png"
-        srcSet="/images/google-favorites/light.png 1x, /images/google-favorites/light@2x.png 2x"
-        alt={alt}
-        width={227}
-        height={55}
-        className="block h-auto w-[180px] dark:hidden"
+    <>
+      <Script
+        src="https://news.google.com/swg/js/v1/publisher.js"
+        strategy="lazyOnload"
       />
-      {/* Dark theme */}
-      <img
-        src="/images/google-favorites/dark.png"
-        srcSet="/images/google-favorites/dark.png 1x, /images/google-favorites/dark@2x.png 2x"
-        alt={alt}
-        width={227}
-        height={55}
-        className="hidden h-auto w-[180px] dark:block"
-      />
-    </a>
+      <div className="min-h-[40px]">
+        <div className="dark:hidden">
+          <div google-add-preferred-source-btn="" data-lang="uk" />
+        </div>
+        <div className="hidden dark:block">
+          <div google-add-preferred-source-btn="" data-lang="uk" data-theme="dark" />
+        </div>
+        <noscript>
+          <a href={href} target="_blank" rel="nofollow noopener">
+            <img
+              src="/images/google-favorites/light.png"
+              alt="Додати SEO Baza в улюблені в Google"
+              width={180}
+              height={44}
+            />
+          </a>
+        </noscript>
+      </div>
+    </>
   );
 }
