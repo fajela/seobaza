@@ -1,0 +1,2875 @@
+{
+  "name": "LB-1 · Discovery + Ahrefs metrics",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## LB-1 · Пошук і метрики\nSerpApi-футпринти + донори конкурентів (Ahrefs refdomains) + вкладка **Input** → нормалізація, дедуп, блеклист → Ahrefs DR/трафік → фільтр → вкладка **Prospects** (status = metrics_ok / rejected_metrics).\n\nНалаштування — у вкладці **Config** таблиці. `max_domains_per_run` обмежує витрату Ahrefs.",
+        "height": 330,
+        "width": 760,
+        "color": 4
+      },
+      "id": "n1",
+      "name": "Note n1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -624
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Config",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "cfg-read",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        288,
+        800
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Config tab: key | value  ->  one config object\nconst cfg = {};\nfor (const it of $input.all()) {\n  const k = String(it.json.key ?? '').trim();\n  if (k) cfg[k] = String(it.json.value ?? '').trim();\n}\nconst list = k => String(cfg[k] || '').split(',').map(s => s.trim()).filter(Boolean);\nconst num = (k, d) => (cfg[k] !== undefined && cfg[k] !== '' && !isNaN(Number(cfg[k]))) ? Number(cfg[k]) : d;\nreturn [{ json: {\n  ...cfg,\n  min_dr: num('min_dr', 15),\n  min_traffic: num('min_traffic', 300),\n  max_traffic: num('max_traffic', 2000000),\n  donor_max_traffic: num('donor_max_traffic', num('max_traffic', 2000000)),\n  max_traffic_drop_pct: num('max_traffic_drop_pct', 50),\n  max_domains_per_run: num('max_domains_per_run', 30),\n  serp_results_per_query: num('serp_results_per_query', 20),\n  refdomains_per_competitor: num('refdomains_per_competitor', 50),\n  min_relevance: num('min_relevance', 6),\n  batch_limit_ai: num('batch_limit_ai', 10),\n  openai_model: cfg.openai_model || 'gpt-4.1-mini',\n  serp_topic_queries: list('serp_topic_queries'),\n  serp_adjacent_queries: list('serp_adjacent_queries'),\n  news_queries: list('news_queries'),\n  llm_queries: list('llm_queries'),\n  serp_gl: cfg.serp_gl || 'uk', serp_hl: cfg.serp_hl || 'en', serp_google_domain: cfg.serp_google_domain || 'google.co.uk',\n  competitor_pages: list('competitor_pages'),\n  competitor_find_query: (cfg.competitor_find_query || '').trim(),\n  competitor_find_top: num('competitor_find_top', 3),\n  collab_keywords: (cfg.collab_keywords || '').split(',').map(s => s.trim()).filter(Boolean),\n  collab_per_page: [20, 40, 60, 100].includes(num('collab_per_page', 40)) ? num('collab_per_page', 40) : 40,\n  collab_price_max: num('collab_price_max', 0),\n  collab_language: (cfg.collab_language || '').trim(),\n  dm_zones: (cfg.dm_zones || '').split(',').map(s => s.trim().replace(/^\\./, '')).filter(Boolean),\n  dm_keywords: (cfg.dm_keywords || '').split(',').map(s => s.trim().toLowerCase()).filter(s => s.length >= 3),\n  dm_max_results: num('dm_max_results', 3000),\n  stop_words: (cfg.stop_words || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),\n  snov_batch_limit: num('snov_batch_limit', 20),\n  run_started: DateTime.now().toISO(),\n  allowed_chats: list('tg_chat_id'),\n  reply_chat_id: (() => {\n    for (const t of ['When Called By Bot', 'Telegram Update']) {\n      try { const id = $(t).first().json.chat_id; if (id) return String(id); } catch (e) {}\n    }\n    return list('tg_chat_id')[0] || '';\n  })(),\n  ahrefs_date: DateTime.now().minus({ days: 1 }).toFormat('yyyy-MM-dd'),\n  ahrefs_date_prev: DateTime.now().minus({ months: 6 }).toFormat('yyyy-MM-dd'),\n} }];"
+      },
+      "id": "cfg-parse",
+      "name": "Parse Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Blacklist",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "bl-read",
+      "name": "Read Blacklist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        864,
+        800
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Prospects",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "pr-read",
+      "name": "Read Prospects",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1152,
+        800
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Input",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "in-read",
+      "name": "Read Input",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        800
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "bot-trigger",
+      "name": "When Called By Bot",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nreturn [\n  ...c.serp_topic_queries.map(q => ({ json: { q, kind: 'serp' } })),\n  ...c.serp_adjacent_queries.map(q => ({ json: { q, kind: 'serp_adjacent' } })),\n];"
+      },
+      "id": "serp-q",
+      "name": "SERP Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "num",
+              "value": "={{ $('Parse Config').first().json.serp_results_per_query }}"
+            },
+            {
+              "name": "gl",
+              "value": "={{ $('Parse Config').first().json.serp_gl }}"
+            },
+            {
+              "name": "hl",
+              "value": "={{ $('Parse Config').first().json.serp_hl }}"
+            },
+            {
+              "name": "google_domain",
+              "value": "={{ $('Parse Config').first().json.serp_google_domain }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1200
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "serp-http",
+      "name": "SerpApi Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        400
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "DKXq1pI5s6Vrqkf7",
+          "name": "SerpApi"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const qs = $('SERP Queries').all();\nconst out = [];\n$input.all().forEach((it, i) => {\n  const q = qs[i]?.json || {};\n  for (const r of (it.json.organic_results || [])) {\n    if (r.link) out.push({ json: { url: r.link, page_url: r.link, page_title: r.title || '',\n                                   source: q.kind || 'serp', source_detail: q.q || '' } });\n  }\n  // Google AI Overview: sites the AI answer cites (comes free with the same request when Google shows it inline)\n  for (const r of (it.json.ai_overview?.references || [])) {\n    if (r.link) out.push({ json: { url: r.link, page_url: r.link, page_title: r.title || '',\n                                   source: 'ai_overview', source_detail: q.q || '' } });\n  }\n});\nreturn out;"
+      },
+      "id": "serp-x",
+      "name": "Extract SERP Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nif (!/^(yes|y|так|1|true)$/i.test(String(c.ai_overview_followup || ''))) return [];\nconst qs = $('SERP Queries').all();\nreturn $input.all().map((it, i) => ({ json: { token: it.json.ai_overview?.page_token, q: qs[i]?.json.q || '' } }))\n  .filter(x => x.json.token);"
+      },
+      "id": "aio-q",
+      "name": "AI Overview Tokens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google_ai_overview"
+            },
+            {
+              "name": "page_token",
+              "value": "={{ $json.token }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1200
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "aio-http",
+      "name": "SerpApi AI Overview",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2608,
+        0
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "DKXq1pI5s6Vrqkf7",
+          "name": "SerpApi"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const qs = $('AI Overview Tokens').all();\nconst out = [];\n$input.all().forEach((it, i) => {\n  for (const r of (it.json.ai_overview?.references || it.json.references || [])) {\n    if (r.link) out.push({ json: { url: r.link, page_url: r.link, page_title: r.title || '',\n                                   source: 'ai_overview', source_detail: qs[i]?.json.q || '' } });\n  }\n});\nreturn out;"
+      },
+      "id": "aio-x",
+      "name": "Extract AI Overview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nreturn c.llm_queries.map(q => ({ json: { q, body: {\n  model: c.openai_model, tools: [{ type: 'web_search_preview', search_context_size: 'low',\n    user_location: { type: 'approximate', country: String(c.serp_gl || 'uk').toUpperCase().replace('UK', 'GB') } }],\n  input: q + ' List the most useful websites and pages with links.' } } }));"
+      },
+      "id": "llm-q",
+      "name": "LLM Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        3200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/responses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "llm-http",
+      "name": "OpenAI Web Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        3200
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "LpaQ9R1AgkCljkD4",
+          "name": "OpenAi account 5"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const qs = $('LLM Queries').all();\nconst out = [];\n$input.all().forEach((it, i) => {\n  const q = qs[i]?.json.q || '';\n  for (const o of (it.json.output || []))\n    for (const ct of (o.content || []))\n      for (const a of (ct.annotations || []))\n        if (a.type === 'url_citation' && a.url)\n          out.push({ json: { url: a.url.replace(/[?&]utm_source=openai/, ''), page_url: a.url.replace(/[?&]utm_source=openai/, ''),\n                             page_title: a.title || '', source: 'ai_chatgpt', source_detail: q } });\n});\nreturn out;"
+      },
+      "id": "llm-x",
+      "name": "Extract LLM Citations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        3200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nreturn c.news_queries.map(q => ({ json: { q } }));"
+      },
+      "id": "news-q",
+      "name": "News Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        2800
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "tbm",
+              "value": "nws"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "num",
+              "value": "={{ $('Parse Config').first().json.serp_results_per_query }}"
+            },
+            {
+              "name": "gl",
+              "value": "={{ $('Parse Config').first().json.serp_gl }}"
+            },
+            {
+              "name": "hl",
+              "value": "={{ $('Parse Config').first().json.serp_hl }}"
+            },
+            {
+              "name": "google_domain",
+              "value": "={{ $('Parse Config').first().json.serp_google_domain }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1200
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "news-http",
+      "name": "Google News Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        2800
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "DKXq1pI5s6Vrqkf7",
+          "name": "SerpApi"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const qs = $('News Queries').all();\nconst out = [];\n$input.all().forEach((it, i) => {\n  const q = qs[i]?.json.q || '';\n  for (const r of (it.json.news_results || [])) {\n    if (r.link) out.push({ json: { url: r.link, page_url: r.link, page_title: r.title || '',\n                                   source: 'news', source_detail: `${q} | ${typeof r.source === 'string' ? r.source : (r.source?.name || '')}` } });\n  }\n});\nreturn out;"
+      },
+      "id": "news-x",
+      "name": "Extract News Articles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        2800
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nreturn c.competitor_pages.map(u => ({ json: { competitor: u } }));"
+      },
+      "id": "comp-q",
+      "name": "Competitor Pages (Config)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nreturn c.competitor_find_query ? [{ json: { q: c.competitor_find_query } }] : [];"
+      },
+      "id": "compf-q",
+      "name": "Competitor Find Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.q }}"
+            },
+            {
+              "name": "num",
+              "value": "10"
+            },
+            {
+              "name": "gl",
+              "value": "={{ $('Parse Config').first().json.serp_gl }}"
+            },
+            {
+              "name": "hl",
+              "value": "={{ $('Parse Config').first().json.serp_hl }}"
+            },
+            {
+              "name": "google_domain",
+              "value": "={{ $('Parse Config').first().json.serp_google_domain }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "compf-http",
+      "name": "SerpApi Competitors",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        1200
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "DKXq1pI5s6Vrqkf7",
+          "name": "SerpApi"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nconst own = String(c.our_site || '').replace(/^https?:\\/\\//, '').split('/')[0].replace(/^www\\./, '');\nconst skip = /\\/\\/(www\\.)?(youtube|reddit|x|twitter|facebook|instagram|tiktok|pinterest|wikipedia|amazon|google)\\./i;   // platforms, not competitors\nconst out = [];\nfor (const it of $input.all())\n  for (const r of (it.json.organic_results || []))\n    if (r.link && !r.link.includes(own) && !skip.test(r.link) && out.length < c.competitor_find_top) out.push({ json: { competitor: r.link } });\nreturn out;"
+      },
+      "id": "compf-x",
+      "name": "Top Competitor Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const u = String($input.item.json.competitor || '').trim();\nconst isPage = /^https?:\\/\\/[^/]+\\/./.test(u);   // a page URL -> backlinks to that exact page; a bare domain -> whole site\nreturn { json: { competitor: u, target: isPage ? u : u.replace(/^https?:\\/\\//, '').replace(/\\/$/, ''), mode: isPage ? 'exact' : 'subdomains' } };"
+      },
+      "id": "comp-t",
+      "name": "Competitor Targets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2608,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.ahrefs.com/v3/site-explorer/refdomains",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "target",
+              "value": "={{ $json.target }}"
+            },
+            {
+              "name": "mode",
+              "value": "={{ $json.mode }}"
+            },
+            {
+              "name": "history",
+              "value": "live"
+            },
+            {
+              "name": "select",
+              "value": "domain,domain_rating,traffic_domain,is_spam"
+            },
+            {
+              "name": "order_by",
+              "value": "traffic_domain:desc"
+            },
+            {
+              "name": "where",
+              "value": "={{ JSON.stringify({ and: [ { field: 'domain_rating', is: ['gte', $('Parse Config').first().json.min_dr] }, { field: 'traffic_domain', is: ['gte', $('Parse Config').first().json.min_traffic] }, { field: 'traffic_domain', is: ['lte', $('Parse Config').first().json.donor_max_traffic] } ] }) }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ $('Parse Config').first().json.refdomains_per_competitor }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "comp-http",
+      "name": "Ahrefs Refdomains",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2896,
+        800
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hZYOmFgAIi66OTnN",
+          "name": "Ahrefs API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n$input.all().forEach((it, i) => {\n  let comp = '';\n  try { comp = $('Competitor Targets').itemMatching(i).json.competitor; } catch (e) {}\n  for (const x of (it.json.refdomains || [])) {\n    if (x.is_spam) continue;\n    out.push({ json: { url: x.domain, source: 'competitor', source_detail: 'links to ' + comp,\n                       dr: x.domain_rating ?? '', org_traffic: x.traffic_domain ?? '' } });\n  }\n});\nreturn out;"
+      },
+      "id": "comp-x",
+      "name": "Extract Refdomains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3184,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(i => i.json.domain)\n  .map(i => ({ json: { url: i.json.domain, source: 'manual', source_detail: i.json.note || '' } }));"
+      },
+      "id": "in-x",
+      "name": "Manual Input Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const TOKEN = 'YOUR_DOMAINS_MONITOR_TOKEN';   // domains-monitor.com API token (account page). Keep it here, not in the Sheet.\nconst c = $('Parse Config').first().json;\nif (!TOKEN || TOKEN.startsWith('PASTE')) return [];\nconst out = [];\nfor (const zone of c.dm_zones) for (const kw of c.dm_keywords)\n  out.push({ json: { zone, kw, url: `https://domains-monitor.com/api/v1/${TOKEN}/search/${encodeURIComponent(zone)}/${encodeURIComponent(kw)}/json/` } });\nreturn out;"
+      },
+      "id": "dm-q",
+      "name": "DM Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "dm-http",
+      "name": "Domains-Monitor Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        2400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nconst qs = $('DM Queries').all();\nconst out = [];\nconst pick = v => typeof v === 'string' ? v : (v && (v.domain || v.name || v.host || v.fqdn)) || '';\n$input.all().forEach((it, i) => {\n  const j = it.json;\n  const q = qs[i]?.json || {};\n  let list = Array.isArray(j) ? j : (j.domain || j.domains || j.data || j.result || j.results || j.items || j.list || []);   // domains-monitor returns an object with a \"domain\" array\n  if (!Array.isArray(list) && typeof list === 'object') list = Object.values(list);\n  let n = 0;\n  for (const v of list) {\n    const d = pick(v);\n    if (!d || n >= c.dm_max_results) continue;\n    n++;\n    out.push({ json: { url: d, source: 'domains-monitor', source_detail: `${q.zone}: ${q.kw}` } });\n  }\n});\nreturn out;"
+      },
+      "id": "dm-x",
+      "name": "Extract DM Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nreturn c.collab_keywords.map(kw => ({ json: { kw } }));"
+      },
+      "id": "col-q",
+      "name": "Collaborator Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://collaborator.pro/api/v2/public/creator/list",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format_id",
+              "value": "1"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            },
+            {
+              "name": "per_page",
+              "value": "={{ $('Parse Config').first().json.collab_per_page }}"
+            },
+            {
+              "name": "keywords[]",
+              "value": "={{ $json.kw }}"
+            },
+            {
+              "name": "ahrefs_dr_min",
+              "value": "={{ $('Parse Config').first().json.min_dr }}"
+            },
+            {
+              "name": "ahrefs_traffic_min",
+              "value": "={{ $('Parse Config').first().json.min_traffic }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "col-http",
+      "name": "Collaborator Catalog",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2032,
+        2000
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "R1Jo0xrKKyBJLXrq",
+          "name": "Collaborator"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nconst kws = $('Collaborator Queries').all();\nconst out = [];\n$input.all().forEach((it, i) => {\n  for (const s of (it.json.items || [])) {\n    if (!s.is_domain_visible || !s.name) continue;   // name = real domain; url = page on collaborator.pro\n    // language names come localized to the account language, so match by regex (Config: collab_language)\n    const langs = (s.site_languages || []).map(l => l.name || '').join(' ');\n    if (c.collab_language && !new RegExp(c.collab_language, 'i').test(langs)) continue;\n    const p = (s.prices || []).find(x => x.format_id === 1) || (s.prices || [])[0] || {};\n    const amount = p.price_total?.amount ? Number(p.price_total.amount) : null;\n    if (c.collab_price_max && amount !== null && amount > c.collab_price_max) continue;\n    out.push({ json: {\n      url: s.name, source: 'collaborator', source_detail: `${kws[i]?.json.kw || ''} | ${s.url || ''}`,\n      dr: s.dr ?? '', org_traffic: s.organic_traffic ?? s.traffic ?? '',\n      price: amount === null ? '' : `${amount} ${p.price_total?.currency || ''}`.trim(),\n      link_type: p.link_type || '', collab_id: s.id,\n      collab_url: s.url ? (String(s.url).startsWith('http') ? s.url : 'https://collaborator.pro' + s.url) : '',\n    } });\n  }\n});\nreturn out;"
+      },
+      "id": "col-x",
+      "name": "Extract Collaborator Sites",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 8
+      },
+      "id": "merge",
+      "name": "Merge Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        3520,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nconst root = (u) => {\n  let s = String(u || '').trim().toLowerCase();\n  if (!s) return '';\n  s = s.replace(/^[a-z]+:\\/\\//, '').replace(/^www\\./, '');\n  return s.split(/[\\/?#:]/)[0];\n};\nconst black = $('Read Blacklist').all().map(i => root(i.json.domain)).filter(Boolean);\nconst existing = new Set($('Read Prospects').all().map(i => root(i.json.domain)).filter(Boolean));\nconst badPattern = /(casino|poker|porn|xxx|viagra|pharma|payday|loan|crypto|backlink|guestpost|linkbuild|seo-?service)/;\nconst stop = c.stop_words;   // Config: stop_words, substring match on the domain name, free filter before Ahrefs\nconst badTld = /\\.(gov|mil)$/;\nconst own = root(c.our_site);\nconst platformRoots = new Set(['blogspot.com','github.io','wordpress.com','substack.com','tumblr.com','wixsite.com',\n  'weebly.com','livejournal.com','notion.site','sites.google.com','squarespace.com','typepad.com','over-blog.com','canalblog.com']);\n// which source is the most valuable when we have to pick who goes to paid Ahrefs first\nconst prio = { ai_overview: 1, ai_chatgpt: 1, serp: 1, news: 2, competitor: 3, serp_adjacent: 4, collaborator: 5, manual: 6, 'domains-monitor': 7 };\nconst seen = new Map();\nfor (const it of $input.all()) {\n  const j = it.json;\n  const d = root(j.url || j.domain);\n  if (!d || !d.includes('.') || d === own) continue;\n  if (black.some(b => d === b || d.endsWith('.' + b))) continue;\n  if (existing.has(d) || badTld.test(d) || badPattern.test(d)) continue;\n  if (stop.some(w => d.includes(w))) continue;\n  if (platformRoots.has(d)) continue;\n  if (!seen.has(d)) {\n    seen.set(d, { domain: d, source: j.source || '', source_detail: String(j.source_detail || '').slice(0, 200),\n                   page_url: j.page_url || '', page_title: String(j.page_title || '').slice(0, 200), hits: 1,\n                   dr: j.dr ?? '', org_traffic: j.org_traffic ?? '',\n                   price: j.price || '', link_type: j.link_type || '', collab_id: j.collab_id || '', collab_url: j.collab_url || '' });\n  } else {\n    const s = seen.get(d);\n    s.hits++;\n    if (j.source && !s.source.split(',').includes(j.source)) s.source += ',' + j.source;\n    if (!s.page_url && j.page_url) { s.page_url = j.page_url; s.page_title = String(j.page_title || '').slice(0, 200); }\n    if (s.dr === '' && j.dr !== undefined && j.dr !== '') { s.dr = j.dr; s.org_traffic = j.org_traffic; }\n    if (!s.price && j.price) { s.price = j.price; s.link_type = j.link_type || ''; s.collab_id = j.collab_id || ''; s.collab_url = j.collab_url || ''; }\n  }\n}\nconst best = v => Math.min(...v.source.split(',').map(x => prio[x] || 9));\nconst all = [...seen.values()]\n  .sort((a, b) => best(a) - best(b) || b.hits - a.hits)   // topic articles first; domains found many times rank higher\n  .map(v => ({ ...v, source_detail: (v.hits > 1 ? `x${v.hits} | ` : '') + v.source_detail, has_metrics: v.dr !== '' && v.org_traffic !== '' }));\nconst free = all.filter(v => v.has_metrics);\nconst paid = all.filter(v => !v.has_metrics).slice(0, c.max_domains_per_run);\nconst out = [...free, ...paid].map(({ hits, ...json }) => ({ json }));\n// at least one item: keeps the \"Run LB-2 + report\" branch alive even with 0 domains\nreturn out.length ? out : [{ json: { empty: true } }];"
+      },
+      "id": "norm",
+      "name": "Normalize & Dedupe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "any-d-c",
+              "leftValue": "={{ !!$json.domain }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "any-d",
+      "name": "Any Domains?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4096,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "has-m-c",
+              "leftValue": "={{ $json.has_metrics }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "has-m",
+      "name": "Has Metrics?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4368,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.ahrefs.com/v3/site-explorer/domain-rating",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "target",
+              "value": "={{ $('Has Metrics?').item.json.domain }}"
+            },
+            {
+              "name": "date",
+              "value": "={{ $('Parse Config').first().json.ahrefs_date }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "ah-dr",
+      "name": "Ahrefs DR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4688,
+        1728
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hZYOmFgAIi66OTnN",
+          "name": "Ahrefs API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://api.ahrefs.com/v3/site-explorer/metrics",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "target",
+              "value": "={{ $('Has Metrics?').item.json.domain }}"
+            },
+            {
+              "name": "mode",
+              "value": "subdomains"
+            },
+            {
+              "name": "date",
+              "value": "={{ $('Parse Config').first().json.ahrefs_date }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "ah-m",
+      "name": "Ahrefs Metrics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4976,
+        1728
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hZYOmFgAIi66OTnN",
+          "name": "Ahrefs API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://api.ahrefs.com/v3/site-explorer/metrics",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "target",
+              "value": "={{ $('Has Metrics?').item.json.domain }}"
+            },
+            {
+              "name": "mode",
+              "value": "subdomains"
+            },
+            {
+              "name": "date",
+              "value": "={{ $('Parse Config').first().json.ahrefs_date_prev }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "ah-m6",
+      "name": "Ahrefs Metrics 6m Ago",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5264,
+        1728
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hZYOmFgAIi66OTnN",
+          "name": "Ahrefs API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const base = $('Has Metrics?').item.json;\nconst dr = $('Ahrefs DR').item.json;\nconst skipped = 'domain_rating' in $input.item.json && !$input.item.json.metrics;   // came from \"DR Enough?\" = false\nlet m = {}, p = {};\nif (!skipped) { try { m = $('Ahrefs Metrics').item.json; } catch (e) {} p = $input.item.json; }\nconst err = [dr, m].find(x => x.error);\nreturn { json: {\n  ...base, metrics_skipped: skipped,\n  dr: dr.domain_rating?.domain_rating ?? '',\n  org_traffic: m.metrics?.org_traffic ?? '',\n  org_keywords: m.metrics?.org_keywords ?? '',\n  traffic_6m_ago: p.metrics?.org_traffic ?? '',\n  ahrefs_error: err ? String(err.error?.message || JSON.stringify(err.error)).slice(0, 200) : '',\n} };"
+      },
+      "id": "ah-attach",
+      "name": "Attach Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5552,
+        1728
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dr-ok-c",
+              "leftValue": "={{ !!$json.error || ($json.domain_rating?.domain_rating ?? 0) >= $('Parse Config').first().json.min_dr }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dr-ok",
+      "name": "DR Enough?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4832,
+        2128
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const c = $('Parse Config').first().json;\nconst j = $input.item.json;\nconst reasons = [];\nconst dr = Number(j.dr || 0), tr = Number(j.org_traffic || 0);\nlet trend = '';\nif (j.ahrefs_error) {\n  reasons.push('ahrefs_error: ' + j.ahrefs_error);\n} else {\n  if (dr < c.min_dr) reasons.push(`DR<${c.min_dr}`);\n  if (j.metrics_skipped) reasons.push('traffic not checked (DR too low)');\n  else if (tr < c.min_traffic) reasons.push(`traffic<${c.min_traffic}`);\n  if (j.traffic_6m_ago !== undefined && j.traffic_6m_ago !== '' && Number(j.traffic_6m_ago) > 0) {\n    trend = Math.round((tr - Number(j.traffic_6m_ago)) / Number(j.traffic_6m_ago) * 100);\n    if (trend < -c.max_traffic_drop_pct) reasons.push(`traffic drop ${trend}%`);\n  }\n  if (dr >= 40 && tr < 200) reasons.push('high DR but no traffic');\n  if (c.max_traffic && tr > c.max_traffic) reasons.push(`too big: traffic>${c.max_traffic}`);\n}\nreturn { json: {\n  domain: j.domain, source: j.source, source_detail: j.source_detail, page_url: j.page_url || '', page_title: j.page_title || '',\n  found_at: DateTime.now().toFormat('yyyy-MM-dd'),\n  dr: j.dr, org_traffic: j.org_traffic, org_keywords: j.org_keywords ?? '',\n  traffic_6m_ago: j.traffic_6m_ago ?? '', traffic_trend_pct: trend,\n  price: j.price || '', link_type: j.link_type || '', collab_id: j.collab_id || '', collab_url: j.collab_url || '',\n  status: j.ahrefs_error ? 'error_ahrefs' : (reasons.length ? 'rejected_metrics' : 'metrics_ok'),\n  reject_reason: reasons.join('; '),\n} };"
+      },
+      "id": "score",
+      "name": "Score & Filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5856,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "col-need-c",
+              "leftValue": "={{ $json.status === 'metrics_ok' && !$json.collab_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "col-need",
+      "name": "Check In Collaborator?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6144,
+        1408
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://collaborator.pro/api/v2/public/creator/list",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format_id",
+              "value": "1"
+            },
+            {
+              "name": "page",
+              "value": "1"
+            },
+            {
+              "name": "per_page",
+              "value": "20"
+            },
+            {
+              "name": "url",
+              "value": "={{ $json.domain }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "col-look",
+      "name": "Collaborator Price Lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6432,
+        1200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "R1Jo0xrKKyBJLXrq",
+          "name": "Collaborator"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const row = $('Check In Collaborator?').item.json;\nconst r = $input.item.json;\nconst dom = String(row.domain).toLowerCase().replace(/^www\\./, '');\nconst hit = (r.items || []).find(s => s.is_domain_visible && String(s.name || '').toLowerCase().replace(/^www\\./, '') === dom);\nif (!hit) return { json: { ...row, collab_id: r.error ? 'lookup_error' : '' } };\nconst p = (hit.prices || []).find(x => x.format_id === 1) || (hit.prices || [])[0] || {};\nconst amount = p.price_total?.amount;\nreturn { json: { ...row,\n  price: amount ? `${amount} ${p.price_total?.currency || ''}`.trim() : '',\n  link_type: p.link_type || '', collab_id: hit.id,\n  collab_url: hit.url ? (String(hit.url).startsWith('http') ? hit.url : 'https://collaborator.pro' + hit.url) : '',\n} };"
+      },
+      "id": "col-att",
+      "name": "Attach Collaborator Price",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6720,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Prospects",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "save",
+      "name": "Save to Prospects",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        7008,
+        1408
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "W4AXwimGbAFbljac",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "run-lb2",
+      "name": "Run LB-2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4096,
+        2608
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Prospects",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "rep-read",
+      "name": "Read Prospects After LB-2",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4368,
+        2608
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst count = (rows, key) => rows.reduce((m, r) => (m[r[key]] = (m[r[key]] || 0) + 1, m), {});\n// $(node).all() returns only the node's LAST run; nodes fed by several branches run several times\nconst safeAll = name => { const out = []; for (let r = 0; r < 20; r++) { try { out.push(...$(name).all(0, r).map(i => i.json)); } catch (e) { break; } } return out; };\n\nconst c = $('Parse Config').first().json;\nconst lb1 = safeAll('Score & Filter');\nconst s1 = count(lb1, 'status');\nconst lb2Err = $('Run LB-2').first().json.error;\nconst rows = $input.all().map(i => i.json).filter(r => r.domain);\nconst lb2 = rows.filter(r => r.processed_at && String(r.processed_at) >= c.run_started);\nconst s2 = count(lb2, 'status');\nconst problems = [];\nif (lb2Err) problems.push('LB-2 впав: ' + (lb2Err.message || JSON.stringify(lb2Err)).slice(0, 200));\nfor (const [st, n] of Object.entries(s1)) if (st.startsWith('error')) problems.push(`${st}: ${n}`);\nconst colErr = safeAll('Attach Collaborator Price').filter(r => r.collab_id === 'lookup_error').length;\nif (colErr) problems.push(`collaborator lookup error: ${colErr}`);\nfor (const [st, n] of Object.entries(s2)) if (st.startsWith('error') || st === 'draft_error') problems.push(`${st}: ${n}`);\nconst notes = count(lb2.filter(r => /^(snov|openai|jina)/i.test(String(r.reject_reason || ''))), 'reject_reason');\nfor (const [note, n] of Object.entries(notes)) problems.push(`${note} (${n})`);\nconst waiting = rows.filter(r => r.status === 'awaiting_approval' && String(r.approved).toLowerCase() !== 'yes').length;\nconst merged = safeAll('Merge Sources');\nconst candidates = merged.length;\nconst bySource = Object.entries(count(merged, 'source')).map(([k, n]) => `${k} ${n}`).join(' · ') || '—';\nconst toAhrefs = safeAll('Ahrefs DR').length;\nconst drOnly = safeAll('Attach Metrics').filter(r => r.metrics_skipped).length;\nconst line = (s, keys) => keys.filter(k => s[k]).map(k => `${k} ${s[k]}`).join(' · ') || '—';\nconst text = [\n  `${problems.length ? '⚠️' : '✅'} <b>Linkbuilding: LB-1 → LB-2 завершено</b>`,\n  '',\n  `<b>LB-1</b> кандидатів зібрано: ${candidates} → після чистки пішло в Ahrefs: ${toAhrefs} (тільки DR, бо слабкі: ${drOnly})`,\n  `  джерела: ${bySource}`,\n  `  оцінено нових доменів: ${lb1.length}`,\n  '  ' + line(s1, ['metrics_ok', 'rejected_metrics', 'error_ahrefs']),\n  `  є в Collaborator (можна купити): ${safeAll('Attach Collaborator Price').filter(r => r.price).length}`,\n  `<b>LB-2</b> оброблено: ${lb2.length}`,\n  '  ' + line(s2, ['awaiting_approval', 'rejected_ai', 'needs_review', 'error_ai']),\n  '',\n  problems.length ? '<b>Проблеми:</b>\\n' + problems.map(p => '• ' + esc(p)).join('\\n') : 'Помилок немає.',\n  '',\n  `👉 Чекають на твій approve: <b>${waiting}</b> (постав approved = yes і запусти LB-3)`,\n  `<a href=\"https://docs.google.com/spreadsheets/d/10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI/edit\">Відкрити таблицю</a>`,\n].join('\\n');\nreturn [{ json: { text } }];"
+      },
+      "id": "rep",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4656,
+        2608
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Config').first().json.reply_chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🧠 Оцінити ще порцію (LB-2)",
+                    "additionalFields": {
+                      "callback_data": "lb2"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✉️ Листи для апрувнутих (LB-3)",
+                    "additionalFields": {
+                      "callback_data": "lb3"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📋 Відкрити таблицю",
+                    "additionalFields": {
+                      "url": "https://docs.google.com/spreadsheets/d/10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI/edit"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "tg",
+      "name": "Telegram Report",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4944,
+        2608
+      ],
+      "webhookId": "00edbc57-7916-41f2-8866-8c53839cf98f",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "▶️ **Старт вручну.** Натисни Execute workflow внизу.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-trigger",
+      "name": "📝 Start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📋 **Читає вкладку Config** таблиці. Усі налаштування кампанії живуть там — у ноди лізти не треба.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-cfg-read",
+      "name": "📝 Read Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⚙️ **Розбирає Config** у змінні: списки через кому, числа, гео. Порожній рядок = джерело вимкнене.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-cfg-parse",
+      "name": "📝 Parse Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        496,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⛔ **Вкладка Blacklist**: домени (і їх піддомени), які ніколи не беремо.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-bl-read",
+      "name": "📝 Read Blacklist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📋 **Читає вкладку Prospects** — щоб не брати домени, які вже є в таблиці.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-pr-read",
+      "name": "📝 Read Prospects",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "✍️ **Вкладка Input**: твій ручний список доменів. Порожня — нічого страшного.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-in-read",
+      "name": "📝 Read Input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🤖 **Сюди запускає Telegram-бот** (LB-0) і передає, кому слати звіт.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-bot-trigger",
+      "name": "📝 When Called By Bot",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🔎 **Запити в Google** з Config: `serp_topic_queries` (статті на тему) + `serp_adjacent_queries` (суміжні ніші).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-serp-q",
+      "name": "📝 SERP Queries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🔎 **Google через SerpApi.** Гео: `serp_gl`, `serp_hl`, `serp_google_domain`. Глибина: `serp_results_per_query`.\n💰 1 пошук SerpApi на запит.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-serp-http",
+      "name": "📝 SerpApi Search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📄 **Дістає статті з видачі** (URL + заголовок) + сайти, на які посилається **AI Overview**, якщо він прийшов одразу.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-serp-x",
+      "name": "📝 Extract SERP Pages",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🤖 **AI Overview, що вантажиться окремо.** Працює, якщо Config → `ai_overview_followup` = yes.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-aio-q",
+      "name": "📝 AI Overview Tokens",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🤖 **Дозапит блоку AI Overview.**\n💰 +1 пошук SerpApi на кожен такий блок.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-aio-http",
+      "name": "📝 SerpApi AI Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2528,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🤖 **Сайти, які цитує AI-відповідь Google** → джерело `ai_overview` (високий пріоритет).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-aio-x",
+      "name": "📝 Extract AI Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "💬 **Питання до ChatGPT** з Config → `llm_queries` («best GTA 6 map…»).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-llm-q",
+      "name": "📝 LLM Queries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        2960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "💬 **ChatGPT з пошуком у вебі** (OpenAI Responses + web_search). Модель: `openai_model`.\n💰 ~$0.03 за питання.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-llm-http",
+      "name": "📝 OpenAI Web Search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        2960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "💬 **Сайти, які ChatGPT порадив і процитував** → джерело `ai_chatgpt`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-llm-x",
+      "name": "📝 Extract LLM Citations",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        2960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📰 **Запити в Google News** з Config → `news_queries` (digital PR: медіа, що пишуть на тему).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-news-q",
+      "name": "📝 News Queries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📰 **Google News через SerpApi**, те саме гео, що й Google.\n💰 1 пошук на запит.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-news-http",
+      "name": "📝 Google News Search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📰 **Статті медіа** → джерело `news`. Видання, що трапились кілька разів, піднімаються вище.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-news-x",
+      "name": "📝 Extract News Articles",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🥊 **Конкуренти вручну**: Config → `competitor_pages` (URL сторінок або домени).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-comp-q",
+      "name": "📝 Competitor Pages (Config)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🥊 **Конкуренти автоматично**: Google-запит з Config → `competitor_find_query`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-compf-q",
+      "name": "📝 Competitor Find Query",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🥊 **Шукає конкурентів у Google.**\n💰 1 пошук SerpApi.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-compf-http",
+      "name": "📝 SerpApi Competitors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🥊 **Бере топ-N сторінок** (`competitor_find_top`), без нашого сайту, соцмереж і YouTube.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-compf-x",
+      "name": "📝 Top Competitor Pages",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🥊 **URL сторінки → посилання саме на неї; домен → на весь сайт.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-comp-t",
+      "name": "📝 Competitor Targets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2528,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🔗 **Хто посилається на конкурента** (Ahrefs). Тільки живі посилання, DR ≥ `min_dr`, трафік від `min_traffic` до `donor_max_traffic`, сильніші першими. Скільки: `refdomains_per_competitor`.\n💰 5 units за рядок.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-comp-http",
+      "name": "📝 Ahrefs Refdomains",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🔗 **Донори конкурентів** → джерело `competitor`. DR і трафік уже є — Ahrefs на них більше не витрачається.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-comp-x",
+      "name": "📝 Extract Refdomains",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "✍️ **Домени з вкладки Input** → джерело `manual`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-in-x",
+      "name": "📝 Manual Input Domains",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🌐 **domains-monitor**: зони × слова з Config → `dm_zones`, `dm_keywords`.\n🔑 Токен API записаний тут, у першому рядку коду.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-dm-q",
+      "name": "📝 DM Queries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        2160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🌐 **Пошук доменів за словом у назві** (тариф PRO, ліміт 100 пошуків/год).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-dm-http",
+      "name": "📝 Domains-Monitor Search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        2160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🌐 **Домени з domains-monitor** (до `dm_max_results` з пошуку) → джерело `domains-monitor`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-dm-x",
+      "name": "📝 Extract DM Domains",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        2160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🛒 **Каталог Collaborator**: слова з Config → `collab_keywords`. Порожньо = вимкнено.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-col-q",
+      "name": "📝 Collaborator Queries",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🛒 **Пошук сайтів у Collaborator** (API, безкоштовно). Фільтри: `min_dr`, `min_traffic`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-col-http",
+      "name": "📝 Collaborator Catalog",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🛒 **Сайти з каталогу з ціною.** Мова: `collab_language`, ціна: `collab_price_max`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-col-x",
+      "name": "📝 Extract Collaborator Sites",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧺 **Зливає всі джерела в один список.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-merge",
+      "name": "📝 Merge Sources",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3440,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧹 **Безкоштовна чистка** до Ahrefs: стоп-слова (`stop_words`), блеклист, дублі, вже оброблені. Сортує: статті й AI-цитати першими. Ліміт на платну перевірку: `max_domains_per_run`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-norm",
+      "name": "📝 Normalize & Dedupe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3728,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "❓ **Є хоч один новий домен?** Якщо всі джерела порожні — далі тільки звіт.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-any-d",
+      "name": "📝 Any Domains?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4016,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "❓ **Метрики вже є?** Так (донори, Collaborator) → одразу в оцінку. Ні → Ahrefs.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-has-m",
+      "name": "📝 Has Metrics?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4288,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📊 **Ahrefs: DR домену.**\n💰 ~50 units.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-ah-dr",
+      "name": "📝 Ahrefs DR",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4608,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📊 **Ahrefs: органічний трафік зараз.**\n💰 ~50 units.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-ah-m",
+      "name": "📝 Ahrefs Metrics",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4896,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📊 **Ahrefs: трафік 6 місяців тому** — для тренду.\n💰 ~50 units.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-ah-m6",
+      "name": "📝 Ahrefs Metrics 6m Ago",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5184,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📎 **Збирає DR, трафік і тренд** в один рядок.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-ah-attach",
+      "name": "📝 Attach Metrics",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5472,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "content": "❓ **DR ≥ `min_dr`?** Ні → трафік не перевіряємо, економимо 2 запити Ahrefs.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-dr-ok",
+      "name": "📝 DR Enough?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4752,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "content": "✅ **Метрики ок чи ні** + причина в `reject_reason`. Пороги: `min_dr`, `min_traffic`, `max_traffic`, `max_traffic_drop_pct`.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-score",
+      "name": "📝 Score & Filter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5776,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "❓ **Метрики ок і ціни ще немає?** → шукаємо сайт у Collaborator.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-col-need",
+      "name": "📝 Check In Collaborator?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6064,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🛒 **Чи продається цей сайт у Collaborator** (пошук за доменом, безкоштовно).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-col-look",
+      "name": "📝 Collaborator Price Lookup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6352,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🛒 **Записує ціну, тип посилання і посилання на Collaborator** (`price`, `link_type`, `collab_url`).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-col-att",
+      "name": "📝 Attach Collaborator Price",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6640,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "💾 **Додає нові рядки у вкладку Prospects.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-save",
+      "name": "📝 Save to Prospects",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6928,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⏭️ **Запускає LB-2** (контекст сайтів AI) і чекає, поки він закінчить. Стартує тільки після того, як усі домени перевірені й записані.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-run-lb2",
+      "name": "📝 Run LB-2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4016,
+        2352
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📋 **Перечитує таблицю** після LB-2 — для звіту.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-rep-read",
+      "name": "📝 Read Prospects After LB-2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4288,
+        2352
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧾 **Збирає текст звіту** для Telegram: скільки знайдено, що відсіяно, помилки, скільки чекає апруву.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-rep",
+      "name": "📝 Build Report",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4576,
+        2352
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📨 **Шле звіт у Telegram** тому, хто запустив через бота (інакше — першому з Config → `tg_chat_id`). З кнопками наступних кроків.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-tg",
+      "name": "📝 Telegram Report",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4864,
+        2352
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Parse Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Config": {
+      "main": [
+        [
+          {
+            "node": "Read Blacklist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Blacklist": {
+      "main": [
+        [
+          {
+            "node": "Read Prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prospects": {
+      "main": [
+        [
+          {
+            "node": "Read Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Called By Bot": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Input": {
+      "main": [
+        [
+          {
+            "node": "SERP Queries",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LLM Queries",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "News Queries",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Competitor Find Query",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Competitor Pages (Config)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Manual Input Domains",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "DM Queries",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Collaborator Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SERP Queries": {
+      "main": [
+        [
+          {
+            "node": "SerpApi Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpApi Search": {
+      "main": [
+        [
+          {
+            "node": "Extract SERP Pages",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "AI Overview Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Overview Tokens": {
+      "main": [
+        [
+          {
+            "node": "SerpApi AI Overview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpApi AI Overview": {
+      "main": [
+        [
+          {
+            "node": "Extract AI Overview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Queries": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Web Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Web Search": {
+      "main": [
+        [
+          {
+            "node": "Extract LLM Citations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "News Queries": {
+      "main": [
+        [
+          {
+            "node": "Google News Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google News Search": {
+      "main": [
+        [
+          {
+            "node": "Extract News Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor Find Query": {
+      "main": [
+        [
+          {
+            "node": "SerpApi Competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpApi Competitors": {
+      "main": [
+        [
+          {
+            "node": "Top Competitor Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor Pages (Config)": {
+      "main": [
+        [
+          {
+            "node": "Competitor Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Top Competitor Pages": {
+      "main": [
+        [
+          {
+            "node": "Competitor Targets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor Targets": {
+      "main": [
+        [
+          {
+            "node": "Ahrefs Refdomains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ahrefs Refdomains": {
+      "main": [
+        [
+          {
+            "node": "Extract Refdomains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DM Queries": {
+      "main": [
+        [
+          {
+            "node": "Domains-Monitor Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Domains-Monitor Search": {
+      "main": [
+        [
+          {
+            "node": "Extract DM Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collaborator Queries": {
+      "main": [
+        [
+          {
+            "node": "Collaborator Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collaborator Catalog": {
+      "main": [
+        [
+          {
+            "node": "Extract Collaborator Sites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract SERP Pages": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Refdomains": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Manual Input Domains": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Extract Collaborator Sites": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Extract DM Domains": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Extract News Articles": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Extract AI Overview": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "Extract LLM Citations": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "Merge Sources": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Dedupe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Dedupe": {
+      "main": [
+        [
+          {
+            "node": "Any Domains?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Run LB-2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Domains?": {
+      "main": [
+        [
+          {
+            "node": "Has Metrics?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Metrics?": {
+      "main": [
+        [
+          {
+            "node": "Score & Filter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ahrefs DR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ahrefs DR": {
+      "main": [
+        [
+          {
+            "node": "DR Enough?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DR Enough?": {
+      "main": [
+        [
+          {
+            "node": "Ahrefs Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Attach Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ahrefs Metrics": {
+      "main": [
+        [
+          {
+            "node": "Ahrefs Metrics 6m Ago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ahrefs Metrics 6m Ago": {
+      "main": [
+        [
+          {
+            "node": "Attach Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Metrics": {
+      "main": [
+        [
+          {
+            "node": "Score & Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score & Filter": {
+      "main": [
+        [
+          {
+            "node": "Check In Collaborator?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check In Collaborator?": {
+      "main": [
+        [
+          {
+            "node": "Collaborator Price Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save to Prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collaborator Price Lookup": {
+      "main": [
+        [
+          {
+            "node": "Attach Collaborator Price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Collaborator Price": {
+      "main": [
+        [
+          {
+            "node": "Save to Prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run LB-2": {
+      "main": [
+        [
+          {
+            "node": "Read Prospects After LB-2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prospects After LB-2": {
+      "main": [
+        [
+          {
+            "node": "Build Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Report": {
+      "main": [
+        [
+          {
+            "node": "Telegram Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "daeeb85d-dd70-46a2-b354-703f71871604",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "004f01fa299c37b9308903d563d865f4718caf843c6a6ce28a3adc68ec930565"
+  },
+  "id": "debSGAcNYXK8yN9n",
+  "tags": []
+}

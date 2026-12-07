@@ -1,0 +1,1322 @@
+{
+  "name": "LB-0 · Telegram bot",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## LB-0 · Telegram-бот\\nЄдина точка входу для команди: /start → посилання на таблицю → кнопка «Перевірити і запустити» → бот перевіряє Config → запускає LB-1. Звіт LB-1 має кнопки LB-2 / LB-3.\\n\\nДоступ: chat_id з Config → `tg_chat_id` (через кому). Флоу має бути **Active**.",
+        "height": 330,
+        "width": 760,
+        "color": 4
+      },
+      "id": "n0",
+      "name": "Note n0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "tg-trigger",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        800
+      ],
+      "webhookId": "6f1c2b9e-0b7a-4c3e-9d0b-lb0telegrambot",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const u = $input.first().json;\nconst cb = u.callback_query;\nconst msg = cb ? cb.message : u.message;\nconst text = cb ? String(cb.data || '') : String(u.message?.text || '').trim();\nlet cmd = 'help';\nif (/^\\/start/.test(text) || /^\\/help/.test(text)) cmd = 'start';\nelse if (['check', 'lb2', 'lb3'].includes(text)) cmd = text;\nreturn [{ json: { chat_id: String(msg?.chat?.id || ''), user: cb?.from?.first_name || u.message?.from?.first_name || '',\n                  cmd, callback_id: cb?.id || '' } }];"
+      },
+      "id": "upd",
+      "name": "Telegram Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Config",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "cfg-read",
+      "name": "Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        576,
+        800
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Config tab: key | value  ->  one config object\nconst cfg = {};\nfor (const it of $input.all()) {\n  const k = String(it.json.key ?? '').trim();\n  if (k) cfg[k] = String(it.json.value ?? '').trim();\n}\nconst list = k => String(cfg[k] || '').split(',').map(s => s.trim()).filter(Boolean);\nconst num = (k, d) => (cfg[k] !== undefined && cfg[k] !== '' && !isNaN(Number(cfg[k]))) ? Number(cfg[k]) : d;\nreturn [{ json: {\n  ...cfg,\n  min_dr: num('min_dr', 15),\n  min_traffic: num('min_traffic', 300),\n  max_traffic: num('max_traffic', 2000000),\n  donor_max_traffic: num('donor_max_traffic', num('max_traffic', 2000000)),\n  max_traffic_drop_pct: num('max_traffic_drop_pct', 50),\n  max_domains_per_run: num('max_domains_per_run', 30),\n  serp_results_per_query: num('serp_results_per_query', 20),\n  refdomains_per_competitor: num('refdomains_per_competitor', 50),\n  min_relevance: num('min_relevance', 6),\n  batch_limit_ai: num('batch_limit_ai', 10),\n  openai_model: cfg.openai_model || 'gpt-4.1-mini',\n  serp_topic_queries: list('serp_topic_queries'),\n  serp_adjacent_queries: list('serp_adjacent_queries'),\n  news_queries: list('news_queries'),\n  llm_queries: list('llm_queries'),\n  serp_gl: cfg.serp_gl || 'uk', serp_hl: cfg.serp_hl || 'en', serp_google_domain: cfg.serp_google_domain || 'google.co.uk',\n  competitor_pages: list('competitor_pages'),\n  competitor_find_query: (cfg.competitor_find_query || '').trim(),\n  competitor_find_top: num('competitor_find_top', 3),\n  collab_keywords: (cfg.collab_keywords || '').split(',').map(s => s.trim()).filter(Boolean),\n  collab_per_page: [20, 40, 60, 100].includes(num('collab_per_page', 40)) ? num('collab_per_page', 40) : 40,\n  collab_price_max: num('collab_price_max', 0),\n  collab_language: (cfg.collab_language || '').trim(),\n  dm_zones: (cfg.dm_zones || '').split(',').map(s => s.trim().replace(/^\\./, '')).filter(Boolean),\n  dm_keywords: (cfg.dm_keywords || '').split(',').map(s => s.trim().toLowerCase()).filter(s => s.length >= 3),\n  dm_max_results: num('dm_max_results', 3000),\n  stop_words: (cfg.stop_words || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),\n  snov_batch_limit: num('snov_batch_limit', 20),\n  run_started: DateTime.now().toISO(),\n  allowed_chats: list('tg_chat_id'),\n  reply_chat_id: (() => {\n    for (const t of ['When Called By Bot', 'Telegram Update']) {\n      try { const id = $(t).first().json.chat_id; if (id) return String(id); } catch (e) {}\n    }\n    return list('tg_chat_id')[0] || '';\n  })(),\n  ahrefs_date: DateTime.now().minus({ days: 1 }).toFormat('yyyy-MM-dd'),\n  ahrefs_date_prev: DateTime.now().minus({ months: 6 }).toFormat('yyyy-MM-dd'),\n} }];"
+      },
+      "id": "cfg-parse",
+      "name": "Parse Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nconst u = $('Telegram Update').first().json;\nconst ok = c.allowed_chats.includes(u.chat_id);\nconst cmd = !ok ? 'denied' : (u.cmd === 'help' ? 'start' : u.cmd);\nreturn [{ json: { ...u, cmd, out: ['start', 'check', 'lb2', 'lb3', 'denied'].indexOf(cmd) } }];"
+      },
+      "id": "route",
+      "name": "Access & Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-cb-c",
+              "leftValue": "={{ !!$json.callback_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "is-cb",
+      "name": "Button Pressed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $json.callback_id }}",
+        "additionalFields": {
+          "text": "Прийнято ✅"
+        }
+      },
+      "id": "tg-ans",
+      "name": "Answer Button",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        320
+      ],
+      "webhookId": "a1ee672a-ae7b-4496-9415-2cbd5be5e32f",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 5,
+        "output": "={{ $json.out }}"
+      },
+      "id": "sw",
+      "name": "Command",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1440,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Update').first().json.chat_id }}",
+        "text": "=👋 Привіт{{ $json.user ? ', ' + $json.user : '' }}!\n\n1️⃣ Відкрий таблицю і заповни вкладку <b>Config</b> (ассет, ніша, запити, гео).\n2️⃣ Натисни <b>«Перевірити і запустити»</b> — я перевірю таблицю і запущу пошук донорів.\n3️⃣ Коли буде готово, пришлю звіт із кнопками для наступних кроків.",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📋 Відкрити таблицю",
+                    "additionalFields": {
+                      "url": "https://docs.google.com/spreadsheets/d/10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI/edit"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Перевірити і запустити",
+                    "additionalFields": {
+                      "callback_data": "check"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "m-start",
+      "name": "Send Start",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        800
+      ],
+      "webhookId": "9957e60f-b6a1-4438-a6da-121f473c1b7d",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nconst raw = {};\nfor (const it of $('Read Config').all()) { const k = String(it.json.key ?? '').trim(); if (k) raw[k] = String(it.json.value ?? '').trim(); }\nconst errors = [];\nconst required = ['our_site', 'asset_name', 'asset_description', 'niche', 'link_type', 'sender_name',\n  'serp_gl', 'serp_hl', 'serp_google_domain', 'min_dr', 'min_traffic', 'max_traffic', 'max_domains_per_run',\n  'batch_limit_ai', 'min_relevance', 'openai_model', 'tg_chat_id'];\nfor (const k of required) {\n  if (!(k in raw)) errors.push(`немає рядка <b>${k}</b> (колонка key)`);\n  else if (!raw[k]) errors.push(`порожнє значення <b>${k}</b>`);\n}\nconst numeric = ['min_dr', 'min_traffic', 'max_traffic', 'donor_max_traffic', 'max_traffic_drop_pct', 'max_domains_per_run',\n  'batch_limit_ai', 'min_relevance', 'serp_results_per_query', 'refdomains_per_competitor', 'competitor_find_top',\n  'dm_max_results', 'snov_batch_limit', 'collab_per_page', 'collab_price_max'];\nfor (const k of numeric) if (raw[k] && isNaN(Number(raw[k]))) errors.push(`<b>${k}</b> має бути числом, а зараз: «${raw[k]}»`);\nif (raw.our_site && !/^https?:\\/\\/[^ ]+\\.[^ ]+/.test(raw.our_site)) errors.push('<b>our_site</b> має бути посиланням виду https://сайт.com/...');\nif (Number(raw.min_traffic) > Number(raw.max_traffic)) errors.push('<b>min_traffic</b> більший за <b>max_traffic</b>');\nif (raw.dm_zones && !raw.dm_keywords) errors.push('заповнено <b>dm_zones</b>, але порожні <b>dm_keywords</b>');\nif (raw.dm_keywords && !raw.dm_zones) errors.push('заповнено <b>dm_keywords</b>, але порожні <b>dm_zones</b>');\nconst sources = {\n  'статті (serp_topic_queries)': c.serp_topic_queries.length, 'суміжні ніші (serp_adjacent_queries)': c.serp_adjacent_queries.length,\n  'медіа (news_queries)': c.news_queries.length, 'ChatGPT (llm_queries)': c.llm_queries.length,\n  'конкуренти (competitor_find_query / competitor_pages)': (c.competitor_find_query ? 1 : 0) + c.competitor_pages.length,\n  'Collaborator (collab_keywords)': c.collab_keywords.length, 'domains-monitor (dm_zones + dm_keywords)': c.dm_zones.length && c.dm_keywords.length,\n};\nconst on = Object.entries(sources).filter(([, n]) => n).map(([k]) => k);\nif (!on.length) errors.push('не заповнене жодне джерело: впиши хоча б <b>serp_topic_queries</b>');\nreturn [{ json: { ok: !errors.length, errors, on } }];"
+      },
+      "id": "val",
+      "name": "Validate Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "val-ok-c",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "val-ok",
+      "name": "Config OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2112,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Update').first().json.chat_id }}",
+        "text": "=⚠️ <b>Таблицю треба поправити:</b>\n{{ $json.errors.map(e => '• ' + e).join('\\n') }}\n\nВиправ у вкладці Config і натисни «Перевірити знову».",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📋 Відкрити таблицю",
+                    "additionalFields": {
+                      "url": "https://docs.google.com/spreadsheets/d/10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI/edit"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔄 Перевірити знову",
+                    "additionalFields": {
+                      "callback_data": "check"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "m-bad",
+      "name": "Send Fix List",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        1520
+      ],
+      "webhookId": "32c26cfa-8b2b-4da1-80cb-41f6a16c9aee",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Update').first().json.chat_id }}",
+        "text": "=✅ Таблиця ок. Джерела: {{ $json.on.join(', ') }}.\n\n🚀 Запустила пошук (LB-1 → LB-2). Звіт прийде сюди за 3–10 хв.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "m-go",
+      "name": "Send Starting LB-1",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        1120
+      ],
+      "webhookId": "08b23e74-3bd1-4e5d-9128-7d1052d923ba",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { chat_id: $('Telegram Update').first().json.chat_id } }];"
+      },
+      "id": "pl1",
+      "name": "Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "debSGAcNYXK8yN9n",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "run1",
+      "name": "Run LB-1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2976,
+        1120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Update').first().json.chat_id }}",
+        "text": "=🧠 Оцінюю наступну порцію сайтів (до {{ $('Parse Config').first().json.batch_limit_ai }}). Це 1–5 хв.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "m-lb2",
+      "name": "Send Starting LB-2",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        1600
+      ],
+      "webhookId": "65dc8157-f7a3-48f1-8531-1cf07f58cc05",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { chat_id: $('Telegram Update').first().json.chat_id } }];"
+      },
+      "id": "pl2",
+      "name": "Payload LB-2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "W4AXwimGbAFbljac",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "run2",
+      "name": "Run LB-2",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        1600
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Prospects",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "pr-read2",
+      "name": "Read Prospects",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2688,
+        1600
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bJ42syPtVzhugQwu",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Parse Config').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => r.domain);\nconst done = rows.filter(r => r.processed_at && String(r.processed_at) >= c.run_started);\nconst cnt = k => done.filter(r => r.status === k).length;\nconst waiting = rows.filter(r => r.status === 'awaiting_approval' && String(r.approved).toLowerCase() !== 'yes').length;\nconst approved = rows.filter(r => ['awaiting_approval', 'needs_review'].includes(r.status) && String(r.approved).toLowerCase() === 'yes').length;\nconst left = rows.filter(r => r.status === 'metrics_ok').length;\nconst err = $('Run LB-2').first().json.error;\nconst text = [\n  `${err ? '⚠️' : '✅'} <b>LB-2: оцінено ${done.length}</b>`,\n  `  ✅ релевантні: ${cnt('awaiting_approval')} · ❌ ні: ${cnt('rejected_ai')} · 👀 перевір вручну: ${cnt('needs_review')} · ⚠️ помилки AI: ${cnt('error_ai')}`,\n  err ? 'Помилка: ' + String(err.message || err).slice(0, 200) : '',\n  '',\n  `👉 Чекають на твій approve: <b>${waiting}</b> · вже апрувнуто: <b>${approved}</b>`,\n  `🗂 Ще не оцінено: ${left}`,\n  '',\n  'Апрув: у таблиці постав <b>approved = yes</b>, потім натисни «Листи для апрувнутих».',\n].filter(Boolean).join('\\n');\nreturn [{ json: { text } }];"
+      },
+      "id": "sum2",
+      "name": "LB-2 Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Update').first().json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🧠 Оцінити ще порцію",
+                    "additionalFields": {
+                      "callback_data": "lb2"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✉️ Листи для апрувнутих (LB-3)",
+                    "additionalFields": {
+                      "callback_data": "lb3"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📋 Відкрити таблицю",
+                    "additionalFields": {
+                      "url": "https://docs.google.com/spreadsheets/d/10HK6DtAIRf49SnT3CoC_Mx_-jWMs5niT6Ra9RHWnisI/edit"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "m-sum2",
+      "name": "Send LB-2 Summary",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3264,
+        1600
+      ],
+      "webhookId": "e9ddf5d6-a5d2-4ec8-9b31-71e13d222af1",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Update').first().json.chat_id }}",
+        "text": "=✉️ Шукаю контакти і пишу листи для рядків з <b>approved = yes</b>. Звіт прийде сюди.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "m-lb3",
+      "name": "Send Starting LB-3",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        2000
+      ],
+      "webhookId": "531a4387-bda3-4190-892c-735f22291104",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { chat_id: $('Telegram Update').first().json.chat_id } }];"
+      },
+      "id": "pl3",
+      "name": "Payload LB-3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PwCNAMzQ2J2e6KRm",
+          "mode": "id"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "run3",
+      "name": "Run LB-3",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        2000
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Update').first().json.chat_id }}",
+        "text": "=⛔ Немає доступу. Твій chat_id: <code>{{ $json.chat_id }}</code>\nПопроси адміна додати його в таблицю: Config → tg_chat_id (через кому).",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "m-deny",
+      "name": "Send No Access",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        2400
+      ],
+      "webhookId": "1b2ec9ba-1cfb-4a21-84d5-b5327eda6bd7",
+      "credentials": {
+        "telegramApi": {
+          "id": "qCDuNRQ9GE8udswE",
+          "name": "Linkbuilding Bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "📥 **Приймає повідомлення і натискання кнопок** бота. Флоу має бути Active, інакше бот мовчить.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-tg-trigger",
+      "name": "📝 Telegram Trigger",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧩 **Розбирає, що натиснули**: /start, «check», «lb2», «lb3».",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-upd",
+      "name": "📝 Telegram Update",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📋 **Читає вкладку Config** таблиці. Усі налаштування кампанії живуть там — у ноди лізти не треба.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-cfg-read",
+      "name": "📝 Read Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        496,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⚙️ **Розбирає Config** у змінні: списки через кому, числа, гео. Порожній рядок = джерело вимкнене.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-cfg-parse",
+      "name": "📝 Parse Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🔐 **Доступ тільки для chat_id з Config → `tg_chat_id`** (через кому). Вибирає гілку.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-route",
+      "name": "📝 Access & Route",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "❓ **Це натискання кнопки?** → прибрати «годинник» на кнопці.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-is-cb",
+      "name": "📝 Button Pressed?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "👆 **Відповідає Telegram, що кнопку прийнято.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-tg-ans",
+      "name": "📝 Answer Button",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🔀 **Гілки**: 0 старт · 1 перевірка і LB-1 · 2 LB-2 · 3 LB-3 · 4 немає доступу.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-sw",
+      "name": "📝 Command",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "👋 **Привітання + посилання на таблицю + кнопка «Перевірити і запустити».**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-m-start",
+      "name": "📝 Send Start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧪 **Перевіряє Config**: обов'язкові рядки, числа, URL сайту, хоча б одне джерело.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-val",
+      "name": "📝 Validate Config",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "❓ **Все ок?** Так → LB-1. Ні → список, що виправити.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-val-ok",
+      "name": "📝 Config OK?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⚠️ **Пише, що виправити** + кнопка «Перевірити знову».",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-m-bad",
+      "name": "📝 Send Fix List",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🚀 **Повідомляє, що пошук запущено.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-m-go",
+      "name": "📝 Send Starting LB-1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📦 **Передає chat_id** — звіт прийде тому, хто натиснув.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-pl1",
+      "name": "📝 Payload",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2608,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⏭️ **Запускає LB-1** (він сам запустить LB-2 і пришле звіт).",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-run1",
+      "name": "📝 Run LB-1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2896,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧠 **Повідомляє, що оцінка пішла.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-m-lb2",
+      "name": "📝 Send Starting LB-2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📦 **chat_id для LB-2.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-pl2",
+      "name": "📝 Payload LB-2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⏭️ **Запускає LB-2 і чекає**, поки AI оцінить порцію сайтів.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-run2",
+      "name": "📝 Run LB-2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📋 **Читає вкладку Prospects** — щоб не брати домени, які вже є в таблиці.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-pr-read2",
+      "name": "📝 Read Prospects",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2608,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧾 **Підсумок LB-2**: скільки оцінено, скільки чекає апруву, скільки ще в черзі.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-sum2",
+      "name": "📝 LB-2 Summary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2896,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📨 **Шле підсумок** з кнопками «Ще порцію» / «Листи» / «Таблиця».",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-m-sum2",
+      "name": "📝 Send LB-2 Summary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3184,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "✉️ **Повідомляє, що пішли листи.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-m-lb3",
+      "name": "📝 Send Starting LB-3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📦 **chat_id для LB-3.**",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-pl3",
+      "name": "📝 Payload LB-3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⏭️ **Запускає LB-3** (контакти + чернетки), він сам пришле звіт.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-run3",
+      "name": "📝 Run LB-3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        1760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "⛔ **Чужий chat_id** — показує його, щоб адмін додав у Config.",
+        "height": 240,
+        "width": 260,
+        "color": 5
+      },
+      "id": "note-m-deny",
+      "name": "📝 Send No Access",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        2160
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "Read Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Config": {
+      "main": [
+        [
+          {
+            "node": "Parse Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Config": {
+      "main": [
+        [
+          {
+            "node": "Access & Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Access & Route": {
+      "main": [
+        [
+          {
+            "node": "Button Pressed?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Button Pressed?": {
+      "main": [
+        [
+          {
+            "node": "Answer Button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Command": {
+      "main": [
+        [
+          {
+            "node": "Send Start",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Starting LB-2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Starting LB-3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send No Access",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Config": {
+      "main": [
+        [
+          {
+            "node": "Config OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config OK?": {
+      "main": [
+        [
+          {
+            "node": "Send Starting LB-1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Fix List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Starting LB-1": {
+      "main": [
+        [
+          {
+            "node": "Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payload": {
+      "main": [
+        [
+          {
+            "node": "Run LB-1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Starting LB-2": {
+      "main": [
+        [
+          {
+            "node": "Payload LB-2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payload LB-2": {
+      "main": [
+        [
+          {
+            "node": "Run LB-2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run LB-2": {
+      "main": [
+        [
+          {
+            "node": "Read Prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prospects": {
+      "main": [
+        [
+          {
+            "node": "LB-2 Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LB-2 Summary": {
+      "main": [
+        [
+          {
+            "node": "Send LB-2 Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Starting LB-3": {
+      "main": [
+        [
+          {
+            "node": "Payload LB-3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payload LB-3": {
+      "main": [
+        [
+          {
+            "node": "Run LB-3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5bed7b5b-6895-4304-bbb4-84a3af692cba",
+  "meta": {
+    "instanceId": "004f01fa299c37b9308903d563d865f4718caf843c6a6ce28a3adc68ec930565"
+  },
+  "id": "XkI4E8ul9DtJ65lc",
+  "tags": []
+}
