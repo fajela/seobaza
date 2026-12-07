@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 // Bump the id when the announced thing changes — a new id shows the bar again
 // to everyone, even those who dismissed the previous one.
-const STORAGE_KEY = "announcement-dismissed:hroshi-anons-2026-12-01";
+const STORAGE_KEY = "announcement-dismissed:hroshi-zapys-2026-12-07";
 
 /**
  * Slim, dismissible announcement strip under the header. Promotes the current
@@ -28,7 +28,7 @@ export function AnnouncementBar() {
         href="/videos/de-seoshnyku-vziaty-hroshi"
         className="block px-10 py-2 text-center text-sm font-medium hover:underline"
       >
-        ▶ Стрім 2 грудня о 17:00: де SEOшнику взяти гроші. Афіліатка і креативні способи заробітку з Дмитром Лисенком{" "}
+        ▶ Запис стріму: де SEOшнику взяти гроші. Афіліатка і рейтинг способів заробітку з Дмитром Лисенком{" "}
         <span className="whitespace-nowrap">Детальніше →</span>
       </Link>
       <button

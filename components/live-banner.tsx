@@ -14,7 +14,7 @@ export function LiveBannerLarge() {
   return (
     <a
       href="/videos/de-seoshnyku-vziaty-hroshi"
-      aria-label="Анонс стріму про те, де SEOшнику взяти гроші, 2 грудня"
+      aria-label="Запис стріму про те, де SEOшнику взяти гроші"
       className="group relative block mb-8 max-w-3xl mx-auto rounded-2xl overflow-hidden border border-border shadow-lg hover:shadow-xl hover:border-accent/50 transition-all duration-300"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,14 +26,14 @@ export function LiveBannerLarge() {
         height={630}
       />
       <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/70 text-white text-sm font-semibold px-3 py-1.5">
-        ▶ Стрім 2 грудня о 17:00
+        ▶ Запис стріму 2 грудня
       </span>
       <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-5 pt-10 pb-4 text-white">
         <span className="block font-bold text-lg sm:text-xl">
           Де SEOшнику взяти гроші: афіліатка і креативні способи заробітку
         </span>
         <span className="block text-sm text-white/85">
-          Дмитро Лисенко, Саша Хілова і Олеся Коробка. Афіліатка, челендж Дмитра до тисячі перших депозитів на день і креативні способи заробітку. Детальніше →
+          Дмитро Лисенко, Саша Хілова і Олеся Коробка. Афіліатка, челендж Дмитра до тисячі перших депозитів на день і рейтинг 18 способів заробітку. Детальніше →
         </span>
       </span>
     </a>
@@ -60,13 +60,13 @@ export function LiveBanner() {
       </a>
       <div className="flex-1">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-          ▶ Стрім 2 грудня о 17:00
+          ▶ Запис стріму 2 грудня
         </p>
         <p className="font-bold text-lg leading-snug m-0">
           Де SEOшнику взяти гроші: афіліатка і креативні способи заробітку
         </p>
         <p className="text-sm text-muted-foreground m-0">
-          Дмитро Лисенко, Саша Хілова і Олеся Коробка. Афіліатка, челендж Дмитра до тисячі перших депозитів на день і креативні способи заробітку.
+          Дмитро Лисенко, Саша Хілова і Олеся Коробка. Афіліатка, челендж Дмитра до тисячі перших депозитів на день і рейтинг 18 способів заробітку.
         </p>
       </div>
       <a
