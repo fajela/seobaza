@@ -103,12 +103,6 @@ export function Navigation() {
             >
               Вакансії
             </NavLink>
-            <NavLink
-              href="/black-friday"
-              className="text-sm font-semibold text-accent hover:underline transition-colors"
-            >
-              🖤 Чорна п&apos;ятниця
-            </NavLink>
             {/* Про нас + Спонсорам, Контакт, Розсилка */}
             <div className="relative group">
               <NavLink
@@ -292,13 +286,6 @@ export function Navigation() {
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Вакансії
-              </NavLink>
-              <NavLink
-                href="/black-friday"
-                className="px-3 py-2 text-sm font-semibold text-accent hover:bg-secondary rounded-lg transition-colors"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                🖤 Чорна п&apos;ятниця
               </NavLink>
               <NavLink
                 href="/about"
