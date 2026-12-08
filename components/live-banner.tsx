@@ -1,5 +1,5 @@
 // Відео, на яке веде анонс; на його власній сторінці анонс не показуємо.
-export const LIVE_VIDEO_SLUG = "detektory-ai-kontentu";
+export const LIVE_VIDEO_SLUG = "zakhyst-brendu-v-poshuku";
 
 /**
  * Внутрішньоконтентний банер поточного лайву. Один на сторінку, вставляється
@@ -48,11 +48,11 @@ export function LiveBanner() {
       data-nosnippet=""
       className="not-prose my-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-border bg-secondary/30 p-4"
     >
-      <a href="/videos/detektory-ai-kontentu" className="shrink-0 block w-44 sm:w-52">
+      <a href="/videos/zakhyst-brendu-v-poshuku" className="shrink-0 block w-44 sm:w-52">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/videos/detektory-ai-kontentu.jpg"
-          alt="Обкладинка стріму SEO Baza про детектори AI-контенту з Сергієм Кокшаровим, Сашею Хіловою і Олесею Коробкою"
+          src="/images/videos/zakhyst-brendu-v-poshuku.jpg"
+          alt="Обкладинка стріму SEO Baza про захист бренду в пошуку з Сашею Хіловою і Олесею Коробкою"
           className="w-full h-auto rounded-lg border border-border"
           width={1200}
           height={630}
@@ -60,20 +60,20 @@ export function LiveBanner() {
       </a>
       <div className="flex-1">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-          ● Стрім 9 грудня о 17:00
+          ▶ Запис стріму
         </p>
         <p className="font-bold text-lg leading-snug m-0">
-          Детектори AI-контенту: як розпізнати текст і зображення від AI
+          Захист бренду в пошуку: паразити, клони і фейкова реклама
         </p>
         <p className="text-sm text-muted-foreground m-0">
-          Сергій Кокшаров, Саша Хілова і Олеся Коробка. Як детектори розпізнають AI-текст і зображення і як Сергій зробив власний детектор.
+          Саша Хілова і Олеся Коробка. Аудит брендової видачі, паразити, клони, фальшиві скарги DMCA і що з цим робити.
         </p>
       </div>
       <a
-        href="/videos/detektory-ai-kontentu"
+        href="/videos/zakhyst-brendu-v-poshuku"
         className="shrink-0 self-start sm:self-center px-4 py-2 rounded-lg bg-primary text-background text-sm font-medium hover:opacity-90 transition-opacity"
       >
-        Детальніше →
+        Дивитися →
       </a>
     </aside>
   );
