@@ -21,12 +21,7 @@ export type Partner = {
   to: string;
 };
 
-export const PARTNER: Partner | null = {
-  name: "Phoenix Project",
-  url: "https://t.me/phoenixprojectsale_bot?start=seobaza",
-  wide: { src: "/images/sponsors/phoenix-project-wide.jpg", width: 1940, height: 647 },
-  square: { src: "/images/sponsors/phoenix-project-square.jpg", width: 600, height: 500 },
-  alt: "Phoenix Project: лінкбілдинг під нішу й гео, стратегія, майданчики та розміщення",
-  from: "2026-10-16",
-  to: "2026-11-12",
-};
+// Phoenix Project (16.10–06.12.2026) знято 08.12.2026. Попередній блок:
+// name "Phoenix Project", url https://t.me/phoenixprojectsale_bot?start=seobaza,
+// wide /images/sponsors/phoenix-project-wide.jpg 1940×647, square /images/sponsors/phoenix-project-square.jpg 600×500.
+export const PARTNER: Partner | null = null;
