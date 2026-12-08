@@ -518,7 +518,7 @@ export default function Home() {
                   alt="SEO Baza logo"
                   width={192}
                   height={192}
-                  fetchPriority="high"
+                  loading="lazy"
                   className="w-full h-full object-cover"
                 />
               </div>

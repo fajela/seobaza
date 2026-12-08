@@ -28,6 +28,7 @@ export function PostCover({
         fill
         sizes={sizes ?? "(max-width: 768px) 100vw, 33vw"}
         priority={priority}
+        fetchPriority={priority ? "high" : undefined}
         className={`object-cover ${className}`}
       />
     );
