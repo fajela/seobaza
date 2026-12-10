@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 // Bump the id when the announced thing changes — a new id shows the bar again
 // to everyone, even those who dismissed the previous one.
-const STORAGE_KEY = "announcement-dismissed:zakhyst-brendu-recording-2026-12-08";
+const STORAGE_KEY = "announcement-dismissed:detektory-zapys-2026-12-09";
 
 /**
  * Slim, dismissible announcement strip under the header. Promotes the current

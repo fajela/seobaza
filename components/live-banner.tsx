@@ -14,7 +14,7 @@ export function LiveBannerLarge() {
   return (
     <a
       href="/videos/detektory-ai-kontentu"
-      aria-label="Анонс стріму про детектори AI-контенту"
+      aria-label="Запис стріму про детектори AI-контенту"
       className="group relative block mb-8 max-w-3xl mx-auto rounded-2xl overflow-hidden border border-border shadow-lg hover:shadow-xl hover:border-accent/50 transition-all duration-300"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,7 +26,7 @@ export function LiveBannerLarge() {
         height={630}
       />
       <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/70 text-white text-sm font-semibold px-3 py-1.5">
-        ● Стрім 9 грудня о 17:00
+        ▶ Запис стріму 9 грудня
       </span>
       <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-5 pt-10 pb-4 text-white">
         <span className="block font-bold text-lg sm:text-xl">
