@@ -1,0 +1,73 @@
+---
+title: "Cloudflare передаватиме дані сайтів AI-сервісам: як вимкнути"
+h1: "Cloudflare передаватиме дані сайтів AI-сервісам: як вимкнути"
+description: "З 15 січня Cloudflare передаватиме пошуковим і AI-сервісам дані про сторінки всіх сайтів, якщо не вимкнути. Дивись, де вимкнути і як для багатьох доменів."
+author: "Олеся Коробка"
+date: "2026-12-11"
+time: "21:40"
+tags: ["ai-search", "technical"]
+category: "industry-news"
+type: "news"
+status: "published"
+sourceUrl: "/news/2026/12/cloudflare-site-insights-yak-vymknuty"
+image: "/images/news/2026/12/cloudflare-site-insights-yak-vymknuty-featured.jpg"
+entities: ["cloudflare", "openai", "ai-search"]
+---
+
+З 15 січня 2027 року Cloudflare почне передавати пошуковим і AI-сервісам дані про сторінки всіх сайтів, які працюють через Cloudflare, на всіх тарифах, включно з безкоштовним. Налаштування називається Share site and page insights, і воно ввімкнене за замовчуванням. Matthew Conroy, Jack Galilee і Lara Cohen з Cloudflare [оголосили про це в блозі компанії](https://blog.cloudflare.com/ai-discovery/) 8 грудня. Для нових сайтів передача працює вже з цього дня. Якщо вимкнути налаштування до 15 січня, Cloudflare нічого не передасть. Те, що вже передали, після вимкнення не відкликають.
+
+![Пост у блозі Cloudflare про передачу даних сайтів пошуковим і AI-сервісам](/images/news/2026/12/cloudflare-site-insights-yak-vymknuty-featured.jpg)
+
+## Що саме Cloudflare передаватиме
+
+У [документації Cloudflare про page insights](https://developers.cloudflare.com/agent-readiness/features/page-insights/) перелічено дані, які отримають сервіси:
+
+- про домен: зведення трафіку і відповідей сервера, категорії сайту і безпеки, дата реєстрації домену з публічних записів;
+- про кожну сторінку: адреса без параметрів, приблизна кількість запитів, частка ботів серед відвідувачів, коди відповіді сервера, розподіл за країнами і пристроями, категорії, ознаки фішингу, а для частини сторінок ще й відбитки контенту, за якими видно, що сторінка змінилась;
+- ідентифікатор, який об'єднує всі хости, що працюють з одного сервера, щоб краулер міг ділити між ними один ліміт запитів.
+
+Останній пункт важливий для тих, у кого кілька сайтів на одному сервері. Отримувач бачитиме, що вони пов'язані між собою. Самого контенту сторінок, IP-адрес відвідувачів, cookies і даних акаунта Cloudflare не передає.
+
+Кому саме йдуть дані, Cloudflare не перелічують. У документації написано про пошукові й AI-сервіси, які дотримуються [принципів відповідальних AI-ботів Cloudflare](https://blog.cloudflare.com/building-a-better-internet-with-responsible-ai-bot-principles/). Восени Cloudflare тестували цю передачу з OpenAI. За даними Cloudflare, на сайтах, що становлять близько 1% їхньої мережі, OpenAI знайшла й проіндексувала сотні мільйонів сторінок, яких раніше не бачила. Той самий перемикач вмикає і верифікатор Cloudflare, який перевірятиме, чи відкриваються сторінки. Окремо його вимкнути не можна.
+
+## Як вимкнути в панелі Cloudflare
+
+У документації описано тільки перемикач для кожного домену окремо.
+
+- Увійти в панель Cloudflare, обрати акаунт і домен.
+- Відкрити розділ Agent Readiness, далі Overview.
+- На картці Share site and page insights вимкнути перемикач.
+
+Вимкнення не блокує краулерів. Правила WAF, захисту від ботів і AI Crawl Control працюють як раніше.
+
+## Як вимкнути на багатьох доменах одразу
+
+Якщо доменів десятки, швидше через API Cloudflare. За документацією, це налаштування зони `site_insights_sharing` зі значенням `on` або `off`. Для зміни потрібен API-токен з правом Zone Settings: Edit, а щоб отримати список доменів, ще й Zone: Read. Токен створюється в панелі Cloudflare у профілі, розділ API Tokens.
+
+Для одного домену:
+
+```
+curl -X PATCH "https://api.cloudflare.com/client/v4/zones/ID_ЗОНИ/settings/site_insights_sharing" \
+  -H "Authorization: Bearer ТВІЙ_ТОКЕН" \
+  -H "Content-Type: application/json" \
+  --data '{"value":"off"}'
+```
+
+Для всіх доменів акаунта (потрібні curl і jq):
+
+```
+TOKEN="ТВІЙ_ТОКЕН"
+for page in 1 2 3 4 5; do
+  curl -s "https://api.cloudflare.com/client/v4/zones?per_page=50&page=$page" \
+    -H "Authorization: Bearer $TOKEN" | jq -r '.result[].id'
+done | while read zone; do
+  curl -s -X PATCH "https://api.cloudflare.com/client/v4/zones/$zone/settings/site_insights_sharing" \
+    -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" \
+    --data '{"value":"off"}' | jq -r '.success'
+done
+```
+
+Цикл бере до 250 доменів. Якщо їх більше, збільш кількість сторінок. Хто керує Cloudflare через Terraform, у документації є ресурс `cloudflare_zone_setting` з `setting_id = "site_insights_sharing"` і `value = "off"`.
+
+Влітку ми писали, що Cloudflare вже [перекроювали доступ ботів до сайтів](/news/2026/07/piatnychni-novyny-3-lypnia-2026-1694).
