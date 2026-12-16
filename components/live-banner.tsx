@@ -1,5 +1,5 @@
 // Відео, на яке веде анонс; на його власній сторінці анонс не показуємо.
-export const LIVE_VIDEO_SLUG = "zakhyst-brendu-v-poshuku";
+export const LIVE_VIDEO_SLUG = "kontent-inzhynirynh";
 
 /**
  * Внутрішньоконтентний банер поточного лайву. Один на сторінку, вставляється
@@ -13,27 +13,27 @@ export const LIVE_VIDEO_SLUG = "zakhyst-brendu-v-poshuku";
 export function LiveBannerLarge() {
   return (
     <a
-      href="/videos/detektory-ai-kontentu"
-      aria-label="Запис стріму про детектори AI-контенту"
+      href="/videos/kontent-inzhynirynh"
+      aria-label="Анонс стріму про контент-інжиніринг"
       className="group relative block mb-8 max-w-3xl mx-auto rounded-2xl overflow-hidden border border-border shadow-lg hover:shadow-xl hover:border-accent/50 transition-all duration-300"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/images/videos/detektory-ai-kontentu.jpg"
-        alt="Обкладинка стріму SEO Baza про детектори AI-контенту з Сергієм Кокшаровим, Сашею Хіловою і Олесею Коробкою"
+        src="/images/videos/kontent-inzhynirynh.jpg"
+        alt="Обкладинка стріму SEO Baza про контент-інжиніринг з Вовою Лучаніновим, Сашею Хіловою і Олесею Коробкою"
         className="w-full h-auto object-cover"
         width={1200}
         height={630}
       />
       <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/70 text-white text-sm font-semibold px-3 py-1.5">
-        ▶ Запис стріму 9 грудня
+        ● Стрім 16 грудня о 17:00
       </span>
       <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-5 pt-10 pb-4 text-white">
         <span className="block font-bold text-lg sm:text-xl">
-          Детектори AI-контенту: як розпізнати текст і зображення від AI
+          Контент-інжиніринг: як побудувати завод контенту і не спалити гроші на токенах
         </span>
         <span className="block text-sm text-white/85">
-          Сергій Кокшаров, Саша Хілова і Олеся Коробка. Як детектори розпізнають AI-текст і зображення і як Сергій зробив власний детектор. Детальніше →
+          Вова Лучанінов, Саша Хілова і Олеся Коробка. Як збудувати завод на десятки тисяч сторінок на місяць, щоб AI не вигадував факти, і скільки це коштує в токенах. Детальніше →
         </span>
       </span>
     </a>
@@ -48,11 +48,11 @@ export function LiveBanner() {
       data-nosnippet=""
       className="not-prose my-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-border bg-secondary/30 p-4"
     >
-      <a href="/videos/zakhyst-brendu-v-poshuku" className="shrink-0 block w-44 sm:w-52">
+      <a href="/videos/kontent-inzhynirynh" className="shrink-0 block w-44 sm:w-52">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/videos/zakhyst-brendu-v-poshuku.jpg"
-          alt="Обкладинка стріму SEO Baza про захист бренду в пошуку з Сашею Хіловою і Олесею Коробкою"
+          src="/images/videos/kontent-inzhynirynh.jpg"
+          alt="Обкладинка стріму SEO Baza про контент-інжиніринг з Вовою Лучаніновим, Сашею Хіловою і Олесею Коробкою"
           className="w-full h-auto rounded-lg border border-border"
           width={1200}
           height={630}
@@ -60,20 +60,20 @@ export function LiveBanner() {
       </a>
       <div className="flex-1">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-          ▶ Запис стріму
+          ● Стрім 16 грудня о 17:00
         </p>
         <p className="font-bold text-lg leading-snug m-0">
-          Захист бренду в пошуку: паразити, клони і фейкова реклама
+          Контент-інжиніринг: як побудувати завод контенту і не спалити гроші на токенах
         </p>
         <p className="text-sm text-muted-foreground m-0">
-          Саша Хілова і Олеся Коробка. Аудит брендової видачі, паразити, клони, фальшиві скарги DMCA і що з цим робити.
+          Вова Лучанінов, Саша Хілова і Олеся Коробка. Як збудувати завод на десятки тисяч сторінок на місяць, щоб AI не вигадував факти, і скільки це коштує в токенах.
         </p>
       </div>
       <a
-        href="/videos/zakhyst-brendu-v-poshuku"
+        href="/videos/kontent-inzhynirynh"
         className="shrink-0 self-start sm:self-center px-4 py-2 rounded-lg bg-primary text-background text-sm font-medium hover:opacity-90 transition-opacity"
       >
-        Дивитися →
+        Детальніше →
       </a>
     </aside>
   );

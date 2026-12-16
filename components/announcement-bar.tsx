@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 // Bump the id when the announced thing changes — a new id shows the bar again
 // to everyone, even those who dismissed the previous one.
-const STORAGE_KEY = "announcement-dismissed:detektory-zapys-2026-12-09";
+const STORAGE_KEY = "announcement-dismissed:kontent-inzhynirynh-anons-2026-12-16";
 
 /**
  * Slim, dismissible announcement strip under the header. Promotes the current
@@ -25,11 +25,11 @@ export function AnnouncementBar() {
   return (
     <div className="relative bg-primary text-background">
       <Link
-        href="/videos/zakhyst-brendu-v-poshuku"
+        href="/videos/kontent-inzhynirynh"
         className="block px-10 py-2 text-center text-sm font-medium hover:underline"
       >
-        ▶ Запис стріму: захист бренду в пошуку. Паразити, клони і фейкова реклама{" "}
-        <span className="whitespace-nowrap">Дивитися →</span>
+        ▶ Стрім 16 грудня о 17:00: контент-інжиніринг. Як побудувати завод контенту, з Вовою Лучаніновим{" "}
+        <span className="whitespace-nowrap">Детальніше →</span>
       </Link>
       <button
         type="button"
