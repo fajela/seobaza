@@ -14,7 +14,7 @@ export function LiveBannerLarge() {
   return (
     <a
       href="/videos/kontent-inzhynirynh"
-      aria-label="Анонс стріму про контент-інжиніринг"
+      aria-label="Запис стріму про контент-інжиніринг"
       className="group relative block mb-8 max-w-3xl mx-auto rounded-2xl overflow-hidden border border-border shadow-lg hover:shadow-xl hover:border-accent/50 transition-all duration-300"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,14 +26,14 @@ export function LiveBannerLarge() {
         height={630}
       />
       <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/70 text-white text-sm font-semibold px-3 py-1.5">
-        ● Стрім 16 грудня о 17:00
+        ▶ Запис стріму 16 грудня
       </span>
       <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-5 pt-10 pb-4 text-white">
         <span className="block font-bold text-lg sm:text-xl">
           Контент-інжиніринг: як побудувати завод контенту і не спалити гроші на токенах
         </span>
         <span className="block text-sm text-white/85">
-          Вова Лучанінов, Саша Хілова і Олеся Коробка. Як збудувати завод на десятки тисяч сторінок на місяць, щоб AI не вигадував факти, і скільки це коштує в токенах. Детальніше →
+          Вова Лучанінов, Саша Хілова і Олеся Коробка. База знань з джерелами фактів, статичні сайти, автотести і скільки коштує завод контенту. Дивитися →
         </span>
       </span>
     </a>
@@ -43,7 +43,7 @@ export function LiveBannerLarge() {
 export function LiveBanner() {
   return (
     <aside
-      aria-label="Анонс стріму"
+      aria-label="Запис стріму"
       // Текст банера не має потрапляти у сніпети і витяги для AI-відповідей.
       data-nosnippet=""
       className="not-prose my-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-border bg-secondary/30 p-4"
@@ -60,20 +60,20 @@ export function LiveBanner() {
       </a>
       <div className="flex-1">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-          ● Стрім 16 грудня о 17:00
+          ▶ Запис стріму 16 грудня
         </p>
         <p className="font-bold text-lg leading-snug m-0">
           Контент-інжиніринг: як побудувати завод контенту і не спалити гроші на токенах
         </p>
         <p className="text-sm text-muted-foreground m-0">
-          Вова Лучанінов, Саша Хілова і Олеся Коробка. Як збудувати завод на десятки тисяч сторінок на місяць, щоб AI не вигадував факти, і скільки це коштує в токенах.
+          Вова Лучанінов, Саша Хілова і Олеся Коробка. База знань з джерелами фактів, статичні сайти, автотести і скільки коштує завод контенту.
         </p>
       </div>
       <a
         href="/videos/kontent-inzhynirynh"
         className="shrink-0 self-start sm:self-center px-4 py-2 rounded-lg bg-primary text-background text-sm font-medium hover:opacity-90 transition-opacity"
       >
-        Детальніше →
+        Дивитися →
       </a>
     </aside>
   );
