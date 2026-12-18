@@ -45,13 +45,18 @@ export function SponsorBanner({
         {label}
       </p>
       {logo && (
-        <img
-          src={logo}
-          alt={logoAlt ?? `Логотип ${name}`}
-          width={1200}
-          height={272}
-          loading="lazy"
-          className="mb-3 h-10 w-auto"
+        // Фоном, не <img>: коли Facebook не може прочитати og:image, він бере першу
+        // велику <img> зі сторінки, і 18.12.2026 в картці стріму вийшов логотип спонсора.
+        <span
+          role="img"
+          aria-label={logoAlt ?? `Логотип ${name}`}
+          className="mb-3 block h-10"
+          style={{
+            width: `${Math.round((40 * 1200) / 272)}px`,
+            backgroundImage: `url(${logo})`,
+            backgroundSize: "contain",
+            backgroundRepeat: "no-repeat",
+          }}
         />
       )}
       <p className="m-0 leading-relaxed">
