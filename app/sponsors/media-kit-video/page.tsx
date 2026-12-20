@@ -197,8 +197,7 @@ export default function MediaKitPage() {
         {/* Ціни */}
         <h2 className="text-2xl font-display mb-2">Скільки це коштує</h2>
         <p className="text-muted-foreground mb-6">
-          Оплата наперед за пакет. Підготовка тексту згадки й вставка логотипа
-          входять у ціну.
+          Оплата наперед за пакет. Підготовка тексту згадки входить у ціну.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-16">
           {tiers.map((t) => (
@@ -247,7 +246,7 @@ export default function MediaKitPage() {
         <ul className="list-disc pl-5 space-y-2 mb-4">
           <li>Бриф до однієї сторінки: що за продукт, кому корисний, дві або три тези.</li>
           <li>Одне посилання, з вашими UTM-мітками, якщо потрібні.</li>
-          <li>Логотип у png на прозорому фоні, від 1000 px по ширині.</li>
+          <li>Логотип у png на прозорому фоні, від 1000 px по ширині, для блоку спонсора на сторінці випуску.</li>
           <li>Якщо хочете розіграш, приз і умови.</li>
         </ul>
         <p className="text-sm text-muted-foreground mb-16">
