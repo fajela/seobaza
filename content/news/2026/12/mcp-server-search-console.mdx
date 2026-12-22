@@ -1,0 +1,51 @@
+---
+title: "MCP-сервер Search Console: Google запустили його без анонсу"
+h1: "MCP-сервер Search Console: Google запустили його без анонсу"
+description: "Офіційний сервер Google віддає дані консолі в Claude чи ChatGPT. Дивись, що він уміє, що показав тест на SEO Baza і як підключити свій сайт."
+author: "Олеся Коробка"
+date: "2026-12-22"
+time: "20:49"
+tags: ["google", "tools", "ai-search"]
+category: "industry-news"
+type: "news"
+status: "published"
+sourceUrl: "/news/2026/12/mcp-server-search-console"
+image: "/images/news/2026/12/mcp-server-search-console-featured.jpg"
+entities: ["google", "google-search-console", "mcp", "ai-search"]
+---
+
+MCP-сервер для Search Console від Google уже працює за адресою searchconsole.googleapis.com/mcp, хоча Google його не анонсували і в документації його немає. MCP, Model Context Protocol, це відкритий стандарт, через який AI-асистенти на кшталт Claude чи ChatGPT підключаються до сторонніх сервісів і беруть звідти дані. Тепер асистента можна підключити до своєї консолі й питати про кліки та покази сайту. Раніше Google вже [підключали сторонні застосунки до Gemini через MCP](/news/2026/10/google-connected-apps-gemini-4-carbon).
+
+Сервер знайшов Christian Amling. Jérôme Salomon з Oncrawl [розписав у LinkedIn, як до нього підключитися](https://www.linkedin.com/posts/jeromesalomon_seo-news-google-has-an-official-search-share-7541174350285246464-XOjb/). Він попереджає, що без документації все ще може змінитися.
+
+![Відповіді MCP-сервера Search Console: список інструментів, сайт SEO Baza і кліки з AI-функцій пошуку](/images/news/2026/12/mcp-server-search-console-featured.jpg)
+
+## Що вміє MCP Search Console
+
+Список інструментів сервер віддає навіть без логіну. Інструментів два, обидва тільки читають дані й нічого в консолі не змінюють:
+
+- sites_list — сайти, до яких у тебе є доступ у Search Console
+- query — дані звіту Ефективність: кліки, покази, CTR і середня позиція з розбивкою за датами, запитами, сторінками, країнами й пристроями
+
+Через query можна окремо взяти статистику тільки з AI-функцій пошуку, ту саму, що у [звіті Generative AI, куди Google у грудні додали кліки й CTR](/news/2026/12/search-console-kliky-ctr-ai-overviews-ai-mode). Ще там є погодинні дані й фільтр брендових і небрендових запитів. Параметри в сервера ті самі, що у звичайному [Search Console API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query), де все це вже описано.
+
+Перевірки URL, sitemap і звіту з індексування в сервері поки немає.
+
+## Тест MCP Search Console на SEO Baza
+
+Ми підключили сервер до Search Console сайту SEO Baza 22 грудня. Він віддав список сайтів і статистику за останній місяць, окремо по всьому пошуку і по AI-функціях.
+
+Середньої позиції для AI-функцій сервер не віддає. Запитів теж: по них повернулося нуль рядків. Google 1 грудня пояснили, що окремих запитів з AI-відповідей у Search Console не буде, бо так не зберегти приватність користувачів.
+
+Сторінки з розбивкою сервер віддає. В AI-відповідях Google найчастіше показували список людей нашого графа знань, [огляд апдейтів Google 2026 року](/articles/apdeity-google-2026) і [статтю про те, як побачити водяний знак SynthID](/articles/synthid-vodianyi-znak-iak-pobachyty-i-prybraty). Кліки з AI-відповідей найчастіше вели на статтю про SynthID і [розділ вакансій для SEOшників](/jobs).
+
+## Як підключити MCP Search Console
+
+Jérôme пропонує такий шлях:
+
+- Без логіну запитати в сервера список інструментів.
+- У [OAuth Playground](https://developers.google.com/oauthplayground/), тестовій сторінці Google для входу в її сервіси, дати доступ тільки на читання: https://www.googleapis.com/auth/webmasters.readonly
+- Обміняти отриманий код на токен доступу. Токен діє близько години, і показувати його нікому не можна.
+- Викликати sites_list з цим токеном, потім query з адресою сайту й датами. Щоб отримати дані тільки з AI-функцій, додати "scope": "GENERATIVE_AI".
+
+Ми пішли іншим шляхом. У SEO Baza вже був сервісний акаунт Google Cloud, доданий власником сайту в Search Console. Сервісний акаунт — це технічний акаунт Google для скриптів. Новий токен для нього скрипт отримує сам, тому щогодини входити вручну не треба.
