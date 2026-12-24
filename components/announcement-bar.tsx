@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 // Bump the id when the announced thing changes — a new id shows the bar again
 // to everyone, even those who dismissed the previous one.
-const STORAGE_KEY = "announcement-dismissed:kontent-inzhynirynh-zapys-2026-12-17";
+const STORAGE_KEY = "announcement-dismissed:seo-2027-novorichnyi-strim-anons-2026-12-30";
 
 /**
  * Slim, dismissible announcement strip under the header. Promotes the current
@@ -25,11 +25,11 @@ export function AnnouncementBar() {
   return (
     <div className="relative bg-primary text-background">
       <Link
-        href="/videos/kontent-inzhynirynh"
+        href="/videos/seo-2027-novorichnyi-strim"
         className="block px-10 py-2 text-center text-sm font-medium hover:underline"
       >
-        ▶ Запис стріму: контент-інжиніринг. Як побудувати завод контенту, з Вовою Лучаніновим{" "}
-        <span className="whitespace-nowrap">Дивитися →</span>
+        ▶ Новорічний стрім 30 грудня о 16:00: SEO 2027, що на нас чекає. Десятеро SEOшників і прогнози{" "}
+        <span className="whitespace-nowrap">Детальніше →</span>
       </Link>
       <button
         type="button"
