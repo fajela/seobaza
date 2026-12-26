@@ -96,6 +96,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
         <meta name="color-scheme" content="light dark" />
         <script
           dangerouslySetInnerHTML={{

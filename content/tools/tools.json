@@ -2789,6 +2789,22 @@
     ]
   },
   {
+    "name": "seobaza-shorts",
+    "url": "https://github.com/fajela/seobaza-shorts",
+    "category": "ai",
+    "section": "Плагіни і розширення",
+    "description": "Скіл для Claude від SEO Baza з відкритим кодом: ріже довге відео на вертикальні шортси із субтитрами по словах, підписом мовця й гачком.",
+    "ua": [
+      "founded-by-ukrainians"
+    ],
+    "uaSources": {
+      "founded-by-ukrainians": "https://seobaza.com.ua/about"
+    },
+    "people": [
+      "sb0011"
+    ]
+  },
+  {
     "name": "Share of AI Answer",
     "url": "/knowledge-base/share-of-ai-answer",
     "category": "ai",

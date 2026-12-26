@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
     // piggyback на referrer-обмежений Google API-ключ через сторонній iframe).
     return [
       {
+        // ARD-каталог, тип файлу за специфікацією agenticresourcediscovery.org/spec
+        source: "/.well-known/ai-catalog.json",
+        headers: [{ key: "Content-Type", value: "application/ai-catalog+json; charset=utf-8" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },

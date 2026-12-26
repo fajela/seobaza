@@ -1,0 +1,32 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "SEO Baza"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:seobaza.com.ua:seobaza-writer",
+      "displayName": "seobaza-writer",
+      "type": "application/agent-skills+md",
+      "url": "https://github.com/fajela/seobaza-writer",
+      "description": "Скіл для Claude від SEO Baza: пише українською SEO-новини, статті, дайджести й дописи для соцмереж.",
+      "representativeQueries": [
+        "напиши SEO-новину українською",
+        "зроби допис у Telegram про оновлення Google",
+        "write SEO content in Ukrainian"
+      ]
+    },
+    {
+      "identifier": "urn:air:seobaza.com.ua:seobaza-shorts",
+      "displayName": "seobaza-shorts",
+      "type": "application/agent-skills+md",
+      "url": "https://github.com/fajela/seobaza-shorts",
+      "description": "Скіл для Claude від SEO Baza: ріже довге відео на вертикальні шортси із субтитрами.",
+      "representativeQueries": [
+        "наріж стрім на шортси із субтитрами",
+        "зроби вертикальне відео з довгого інтерв'ю",
+        "turn a long video into vertical shorts with captions"
+      ]
+    }
+  ]
+}

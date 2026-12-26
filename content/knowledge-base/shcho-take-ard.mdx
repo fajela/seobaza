@@ -1,0 +1,143 @@
+---
+title: "Що таке ARD (Agentic Resource Discovery): як AI-агенти знаходять інструменти сайтів"
+h1: "Що таке ARD: як AI-агенти знаходять сервіси на твоєму сайті"
+description: "Agentic Resource Discovery: що це за стандарт, ard.json чи ai-catalog.json, кому потрібен такий файл і як його зробити. Перевір свій сайт."
+image: "/images/articles/shcho-take-ard/shcho-take-ard-agentic-resource-discovery.jpg"
+author: "Олеся Коробка"
+date: "2026-12-26"
+tags: ["technical", "llms", "google"]
+category: "guides"
+type: "guide"
+status: "published"
+sourceUrl: "/knowledge-base/shcho-take-ard"
+entities: ["mcp", "google"]
+---
+
+# Що таке ARD: як AI-агенти знаходять сервіси на твоєму сайті
+
+ARD (Agentic Resource Discovery, виявлення ресурсів для агентів) — це відкритий стандарт, за яким сайт перелічує в одному файлі свої MCP-сервери, AI-агентів, навички та API. Реєстри збирають такі файли. Агент шукає в реєстрі інструмент під своє завдання. Якщо в тебе є тільки статті, товари чи сторінки послуг, файл тобі поки не потрібен. Версія 1.0 [вийшла 17 грудня 2026 року](https://agenticresourcediscovery.org/updates/2026/12/17/ard-10-released/).
+
+## TLDR
+
+- ARD відповідає за те, щоб інструмент можна було знайти. Підключення, паролі й дозволи лишаються за самим інструментом.
+- Новим сайтам специфікація радить файл `/.well-known/ai-catalog.json`. Агенти зобовʼязані перевіряти і його, і `/.well-known/ard.json`.
+- Файл потрібен тим, хто має публічний MCP-сервер, агента, навичку чи API.
+- Google кажуть, що для пошуку нових машиночитаних файлів не треба.
+
+## Як це працює
+
+Щоб AI-агент щось зробив у чужому сервісі, хтось має заздалегідь прописати йому адресу цього сервісу. ARD прибирає цей крок.
+
+1. Власник сайту кладе файл зі списком своїх інструментів на свій домен.
+2. Реєстр, тобто пошуковик інструментів, сканує такі файли й індексує записи.
+3. Агент питає реєстр звичайною мовою, наприклад чим відправити лист.
+4. Реєстр повертає відповідні інструменти з адресами.
+
+MCP (Model Context Protocol) у цій схемі — це спосіб, у який AI-агент під'єднується до зовнішнього сервісу і користується ним. Приклад такого сервера ми розбирали в новині про те, [як Claude і ChatGPT отримують дані Search Console](/news/2026/12/mcp-server-search-console).
+
+Авторство специфікації мають Junjie Bu з Google, R.V. Guha, Shaun Smith з Hugging Face і Jeffrey Damick з Amazon. У [наглядовій раді проєкту](https://agenticresourcediscovery.org/governance/) є Google, Hugging Face, Microsoft, Amazon і Cisco.
+
+## ard.json чи ai-catalog.json
+
+Назва файлу за грудень розійшлася в різних джерелах.
+
+| Джерело | Дата | Що каже |
+|---|---|---|
+| [Блог Google для розробників](https://developers.googleblog.com/connecting-the-agentic-web-with-ard-and-ai-catalog/) | 14 грудня | `ard.json` як основний файл ARD |
+| [Специфікація ARD 1.0](https://agenticresourcediscovery.org/spec/) | 17 грудня | новим сайтам `ai-catalog.json`, агенти читають обидва |
+| [Документація Lighthouse](https://developer.chrome.com/docs/lighthouse/agentic-browsing/ard) | 20 жовтня | `ard.json`, а `ai-catalog.json` названо застарілим |
+
+Орієнтуйся на специфікацію: вона новіша і вона визначає, як мають поводитись агенти. Хто вже віддає `ard.json`, нічого міняти не мусить. Можна віддавати той самий файл за обома адресами, тоді вміст має збігатися.
+
+Документація Lighthouse ще описує стару версію. У коді [Lighthouse 13.9.0](https://github.com/GoogleChrome/lighthouse/releases/tag/v13.9.0) від 17 грудня попередження про `ai-catalog.json` вже прибрали. У Chrome DevTools ця версія має зʼявитися з Chrome 162, тож ти ще можеш бачити старе попередження.
+
+## Кому потрібен цей файл
+
+| Що є на сайті | Чи потрібен файл |
+|---|---|
+| Блог, новини, медіа | ні |
+| Інтернет-магазин без відкритого API | ні |
+| Сайт послуг | ні |
+| Публічний MCP-сервер чи API | так |
+| SaaS чи інструмент, який агент може викликати | так |
+| Набір навичок для агентів у відкритому доступі | так |
+
+ARD описує те, що агент може викликати і виконати. Сторінка товару чи стаття такою дією не є.
+
+## Як зробити файл
+
+Файл — це звичайний JSON зі списком `entries`. Нижче [файл SEO Baza](https://seobaza.com.ua/.well-known/ai-catalog.json). У ньому два записи, наші відкриті скіли: [для написання текстів](https://github.com/fajela/seobaza-writer) і [для нарізки шортсів з довгого відео](/news/2026/12/skil-claude-shortsy-z-dovhoho-video):
+
+```json
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "SEO Baza"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:seobaza.com.ua:seobaza-writer",
+      "displayName": "seobaza-writer",
+      "type": "application/agent-skills+md",
+      "url": "https://github.com/fajela/seobaza-writer",
+      "description": "Скіл для Claude від SEO Baza: пише українською SEO-новини, статті, дайджести й дописи для соцмереж.",
+      "representativeQueries": [
+        "напиши SEO-новину українською",
+        "зроби допис у Telegram про оновлення Google",
+        "write SEO content in Ukrainian"
+      ]
+    },
+    {
+      "identifier": "urn:air:seobaza.com.ua:seobaza-shorts",
+      "displayName": "seobaza-shorts",
+      "type": "application/agent-skills+md",
+      "url": "https://github.com/fajela/seobaza-shorts",
+      "description": "Скіл для Claude від SEO Baza: ріже довге відео на вертикальні шортси із субтитрами.",
+      "representativeQueries": [
+        "наріж стрім на шортси із субтитрами",
+        "зроби вертикальне відео з довгого інтерв'ю",
+        "turn a long video into vertical shorts with captions"
+      ]
+    }
+  ]
+}
+```
+
+Що тут заповнювати:
+
+- `identifier`: постійне імʼя інструмента, яке починається з твого домену.
+- `type`: тип ресурсу. У прикладі це агентська навичка. Для MCP-сервера було б `application/mcp-server-card+json`.
+- `url`: адреса опису інструмента. Замість неї можна вставити сам опис у поле `data`, але тільки щось одне.
+- `representativeQueries`: від 2 до 5 прикладів того, як людина попросила б про цю дію. За ними реєстр будує пошук. Запис без них специфікація вважає таким, що пошуком не знаходиться.
+
+Далі чотири кроки:
+
+1. Поклади файл за адресою `https://твій-домен/.well-known/ai-catalog.json`.
+2. Віддавай його з типом `application/ai-catalog+json`.
+3. Додай у `<head>` посилання `<link rel="ai-catalog" href="/.well-known/ai-catalog.json">`.
+4. Перевір сайт аудитом ARD у Lighthouse, це вбудована в Chrome перевірка сторінок. Без файлу і без посилань на нього аудит покаже, що перевірка не застосовується, і це не помилка.
+
+Не клади у файл внутрішні сервіси й ключі доступу. Його може прочитати будь-хто.
+
+## Хто вже це використовує
+
+Google 14 грудня перелічили [компанії, які вже підтримують ARD](https://developers.googleblog.com/connecting-the-agentic-web-with-ard-and-ai-catalog/):
+
+- GitHub запустили Agent Finder, пошук інструментів під конкретне завдання.
+- Hugging Face додали такий пошук у свій каталог моделей і навичок.
+- SAP вбудували ARD у свій шлюз для агентів.
+- Snowflake дозволяють знаходити через ARD своїх агентів.
+- Google Cloud мають власний реєстр агентів. Повну підтримку ARD [обіцяли в найближчі місяці ще під час першого анонсу](https://developers.googleblog.com/announcing-the-agentic-resource-discovery-specification/).
+
+Звичайні сайти файл майже не викладають. Сервіс Desvela [перевірив 99 998 найпопулярніших доменів](https://desvela.ai/census/) і станом на 2 грудня нарахував 113 справжніх `ard.json` та 217 `ai-catalog.json`. Перевірка була до виходу версії 1.0, а Desvela самі тримають ARD-реєстр. На тій самій сторінці є й інша цифра для `ard.json`, 99 файлів.
+
+## Чи це SEO
+
+На позиції в Google такий файл не впливає. Google у [гайді про AI-функції пошуку](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) пишуть, що нових машиночитаних файлів для цього створювати не треба.
+
+ARD впливає на інше: чи знайде твій інструмент агент, який шукає, чим виконати завдання. Для сервісів це новий канал, для контентних сайтів поки ні. Видимість сторінок у відповідях AI вимірюється окремо, через [частку AI-відповідей](/knowledge-base/share-of-ai-answer).
+
+## Що читати далі
+
+- [Obsidian для SEOшника](/knowledge-base/obsidian-dlia-seo): ще один формат для AI-агентів, OKF, і як зібрати свою базу знань.
+- [Перевірка готовності сайту до AI-агентів від Anton Krokhmal](/news/2026/06/piatnychni-novyny-19-chervnia-2026-1677), яка серед іншого дивиться на ARD.
