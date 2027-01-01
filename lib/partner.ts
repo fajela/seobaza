@@ -23,6 +23,7 @@ export type Partner = {
 
 // Phoenix Project: перша угода 16.10–06.12.2026 (знято 08.12.2026).
 // Знову Партнер місяця 01.01–03.01.2027 (розклад від Олесі 01.01.2027), ті самі креативи.
+// Рішення Олесі 01.01.2027: банер поставили пізно, тож тримаємо до пʼятничних 08.01 і знімаємо разом з їх публікацією.
 export const PARTNER: Partner | null = {
   name: "Phoenix Project",
   url: "https://t.me/phoenixprojectsale_bot?start=seobaza",
@@ -30,5 +31,5 @@ export const PARTNER: Partner | null = {
   square: { src: "/images/sponsors/phoenix-project-square.jpg", width: 600, height: 500 },
   alt: "Phoenix Project: лінкбілдинг під нішу й гео, стратегія, майданчики та розміщення",
   from: "2027-01-01",
-  to: "2027-01-03",
+  to: "2027-01-08",
 };
